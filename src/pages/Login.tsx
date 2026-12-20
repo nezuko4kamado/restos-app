@@ -5,13 +5,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { Mail, Lock, LogIn, Languages, Eye } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Mail, Lock, LogIn, Languages, Eye, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { ForgotPasswordDialog } from '@/components/ForgotPasswordDialog';
 import { RegisterForm } from '@/components/RegisterForm';
 import { Footer } from '@/components/Footer';
+import { GoogleAuthButton, AuthMethodDivider } from '@/components/GoogleAuthButton';
 import { useLanguage } from '@/lib/i18n';
 import { Language, languageOptions } from '@/lib/i18n';
+import { isOAuthCallbackUrl, getOAuthCallbackError, clearOAuthCallbackParams } from '@/lib/supabase';
 import {
   Select,
   SelectContent,
@@ -26,19 +29,54 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
-  const { signIn, enterDemoMode, user, isDemoMode } = useAuth();
+  const [oauthError, setOauthError] = useState<string | null>(null);
+  const [oauthCallbackPending, setOauthCallbackPending] = useState(() => isOAuthCallbackUrl() && !getOAuthCallbackError());
+  const { signIn, enterDemoMode, user, isDemoMode, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   
   const { language, setLanguage, t } = useLanguage();
+
+  useEffect(() => {
+    const callbackError = getOAuthCallbackError();
+    if (!callbackError) return;
+
+    const message = callbackError === 'access_denied'
+      ? t('googleSignInCancelled')
+      : (callbackError || t('googleSignInError'));
+    setOauthError(message);
+    toast.error(message);
+    setOauthCallbackPending(false);
+    clearOAuthCallbackParams();
+  }, [t]);
 
   // CRITICAL FIX: Let auth state change drive navigation instead of doing it manually after signIn
   // This prevents the race condition where navigate('/') happens before auth state propagates
   useEffect(() => {
     if (user || isDemoMode) {
       console.log('🔀 [LOGIN] User authenticated or demo mode, navigating to /app');
+      if (isOAuthCallbackUrl()) {
+        clearOAuthCallbackParams();
+      }
       navigate('/app', { replace: true });
     }
   }, [user, isDemoMode, navigate]);
+
+  useEffect(() => {
+    if (!oauthCallbackPending) return;
+    if (authLoading) return;
+
+    if (!user && !isDemoMode) {
+      setOauthCallbackPending(false);
+      if (!oauthError) {
+        const message = t('googleSignInError');
+        setOauthError(message);
+        toast.error(message);
+      }
+      if (isOAuthCallbackUrl()) {
+        clearOAuthCallbackParams();
+      }
+    }
+  }, [oauthCallbackPending, authLoading, user, isDemoMode, oauthError, t]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -148,114 +186,133 @@ export default function Login() {
               </div>
             </div>
 
-            {showRegister ? (
+            {oauthCallbackPending ? (
+              <div className="flex flex-col items-center justify-center py-10 space-y-4">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-600"></div>
+                <p className="text-gray-600 text-sm">{t('completingGoogleSignIn')}</p>
+              </div>
+            ) : showRegister ? (
               <RegisterForm
                 onSuccess={handleRegisterSuccess}
                 onSwitchToLogin={handleSwitchToLogin}
               />
             ) : (
-              <form onSubmit={handleLogin} className="space-y-6">
-                {/* Email Field */}
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-gray-700 font-medium">
-                    {t('email')}
-                  </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder={t('emailPlaceholder')}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-                      disabled={loading}
-                      autoComplete="email"
-                    />
-                  </div>
-                </div>
+              <div className="space-y-6">
+                {oauthError && (
+                  <Alert variant="destructive" className="border-red-200 bg-red-50">
+                    <AlertCircle className="h-5 w-5" />
+                    <AlertDescription className="text-sm ml-2">{oauthError}</AlertDescription>
+                  </Alert>
+                )}
 
-                {/* Password Field */}
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-gray-700 font-medium">
-                    {getPasswordLabel()}
-                  </Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                    <Input
-                      id="password"
-                      type="password"
-                      placeholder={t('passwordPlaceholder')}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-                      disabled={loading}
-                      autoComplete="current-password"
-                    />
-                  </div>
-                </div>
+                <GoogleAuthButton disabled={loading} />
+                <AuthMethodDivider />
 
-                {/* Login Button */}
-                <Button
-                  type="submit"
-                  className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-6 text-base shadow-lg hover:shadow-xl transition-all"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                      <span>{t('loading')}</span>
+                <form onSubmit={handleLogin} className="space-y-6">
+                  {/* Email Field */}
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="text-gray-700 font-medium">
+                      {t('email')}
+                    </Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder={t('emailPlaceholder')}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
+                        disabled={loading}
+                        autoComplete="email"
+                      />
                     </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <LogIn className="h-5 w-5" />
-                      <span>{t('loginButton')}</span>
-                    </div>
-                  )}
-                </Button>
+                  </div>
 
-                {/* Forgot Password Link */}
-                <div className="text-center">
-                  <button
-                    type="button"
-                    onClick={() => setShowForgotPassword(true)}
-                    className="text-sm text-purple-600 hover:text-purple-700 hover:underline font-medium transition-colors"
+                  {/* Password Field */}
+                  <div className="space-y-2">
+                    <Label htmlFor="password" className="text-gray-700 font-medium">
+                      {getPasswordLabel()}
+                    </Label>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                      <Input
+                        id="password"
+                        type="password"
+                        placeholder={t('passwordPlaceholder')}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
+                        disabled={loading}
+                        autoComplete="current-password"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Login Button */}
+                  <Button
+                    type="submit"
+                    className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-6 text-base shadow-lg hover:shadow-xl transition-all"
                     disabled={loading}
                   >
-                    {getForgotPasswordText()}
-                  </button>
-                </div>
+                    {loading ? (
+                      <div className="flex items-center gap-2">
+                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                        <span>{t('loading')}</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <LogIn className="h-5 w-5" />
+                        <span>{t('loginButton')}</span>
+                      </div>
+                    )}
+                  </Button>
 
-                {/* Register Link */}
-                <div className="text-center pt-2 border-t border-gray-200">
-                  <button
-                    type="button"
-                    onClick={() => setShowRegister(true)}
-                    className="text-purple-600 hover:text-purple-700 hover:underline cursor-pointer font-medium"
-                    disabled={loading}
-                  >
-                    {t('noAccount')}
-                  </button>
-                </div>
-              </form>
+                  {/* Forgot Password Link */}
+                  <div className="text-center">
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotPassword(true)}
+                      className="text-sm text-purple-600 hover:text-purple-700 hover:underline font-medium transition-colors"
+                      disabled={loading}
+                    >
+                      {getForgotPasswordText()}
+                    </button>
+                  </div>
+
+                  {/* Register Link */}
+                  <div className="text-center pt-2 border-t border-gray-200">
+                    <button
+                      type="button"
+                      onClick={() => setShowRegister(true)}
+                      className="text-purple-600 hover:text-purple-700 hover:underline cursor-pointer font-medium"
+                      disabled={loading}
+                    >
+                      {t('noAccount')}
+                    </button>
+                  </div>
+                </form>
+              </div>
             )}
 
             {/* Demo Mode Button — always visible below the form */}
-            <div className="mt-6 pt-4 border-t border-gray-200">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleDemoMode}
-                className="w-full border-2 border-amber-400 text-amber-700 hover:bg-amber-50 font-semibold py-5 text-base transition-all"
-                disabled={loading}
-              >
-                <Eye className="h-5 w-5 mr-2" />
-                {t('tryDemoButton')}
-              </Button>
-              <p className="text-xs text-gray-500 text-center mt-2">
-                {t('tryDemoDescription')}
-              </p>
-            </div>
+            {!oauthCallbackPending && (
+              <div className="mt-6 pt-4 border-t border-gray-200">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleDemoMode}
+                  className="w-full border-2 border-amber-400 text-amber-700 hover:bg-amber-50 font-semibold py-5 text-base transition-all"
+                  disabled={loading}
+                >
+                  <Eye className="h-5 w-5 mr-2" />
+                  {t('tryDemoButton')}
+                </Button>
+                <p className="text-xs text-gray-500 text-center mt-2">
+                  {t('tryDemoDescription')}
+                </p>
+              </div>
+            )}
           </Card>
         </div>
       </div>

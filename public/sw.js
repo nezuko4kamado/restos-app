@@ -1,7 +1,7 @@
 // Service Worker per PWA - Restaurant Manager
 // CACHE_NAME versioned to force cache invalidation on every deploy
-// Updated: 2026-10-25 - v7 landing page on / and app moved to /app
-const CACHE_NAME = 'restaurant-manager-v7';
+// Updated: 2026-12-20 - v8 Google Sign-In; HTML must never stay stale on phones
+const CACHE_NAME = 'restaurant-manager-v8';
 const urlsToCache = [
   '/',
   '/app',

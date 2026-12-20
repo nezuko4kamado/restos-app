@@ -74,6 +74,7 @@ export function GoogleAuthButton({ disabled = false }: GoogleAuthButtonProps) {
         variant="outline"
         onClick={handleGoogleSignIn}
         disabled={disabled || loading}
+        data-testid="continue-with-google"
         className="w-full border-2 border-gray-300 bg-white text-gray-800 hover:bg-gray-50 hover:text-gray-900 font-semibold py-6 text-base shadow-sm hover:shadow-md transition-all [&_svg]:size-5"
       >
         {loading ? (

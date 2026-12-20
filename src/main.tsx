@@ -85,4 +85,26 @@ function renderApp(): void {
   );
 }
 
-renderApp();
+/**
+ * Older RESTOS installs registered a service worker that cached HTML.
+ * That can keep phones on a previous login/register bundle after a deploy.
+ * Unregister leftovers and drop Cache Storage before the UI mounts.
+ */
+async function clearLegacyServiceWorkerCaches(): Promise<void> {
+  try {
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map((registration) => registration.unregister()));
+    }
+    if ('caches' in window) {
+      const cacheNames = await caches.keys();
+      await Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)));
+    }
+  } catch (err) {
+    console.warn('⚠️ Could not clear legacy service worker caches:', err);
+  }
+}
+
+void clearLegacyServiceWorkerCaches().finally(() => {
+  renderApp();
+});

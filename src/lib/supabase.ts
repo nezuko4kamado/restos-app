@@ -30,6 +30,7 @@ const createMockClient = (): SupabaseClient => {
       getSession: () => Promise.resolve({ data: { session: null }, error: null }),
       signUp: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') }),
       signInWithPassword: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') }),
+      signInWithOAuth: () => Promise.resolve({ data: { provider: 'google', url: null }, error: new Error('Supabase not configured') }),
       signOut: () => Promise.resolve({ error: new Error('Supabase not configured') }),
       onAuthStateChange: (callback: (event: string, session: unknown) => void) => {
         callback('SIGNED_OUT', null)
@@ -110,6 +111,7 @@ export const supabase = isSupabaseConfigured()
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: true,
+        flowType: 'pkce',
         storage: safeStorage,
       }
     })
@@ -170,6 +172,78 @@ export const signUp = async (email: string, password: string, metadata?: { full_
     return { data, error }
   } catch (err) {
     console.error('🔴 [SIGNUP EXCEPTION]:', err)
+    throw err
+  }
+}
+
+/** True when the current URL is a Supabase OAuth / magic-link callback. */
+export const isOAuthCallbackUrl = (): boolean => {
+  if (typeof window === 'undefined') return false
+
+  const searchParams = new URLSearchParams(window.location.search)
+  if (searchParams.has('code') || searchParams.has('error') || searchParams.has('error_description')) {
+    return true
+  }
+
+  const hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash
+  if (!hash || hash.startsWith('/')) return false
+
+  const hashParams = new URLSearchParams(hash)
+  return hashParams.has('access_token') || hashParams.has('error') || hashParams.has('error_description')
+}
+
+export const getOAuthCallbackError = (): string | null => {
+  if (typeof window === 'undefined') return null
+
+  const searchParams = new URLSearchParams(window.location.search)
+  const hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash
+  const hashParams = hash && !hash.startsWith('/') ? new URLSearchParams(hash) : null
+
+  return (
+    searchParams.get('error_description') ||
+    searchParams.get('error') ||
+    hashParams?.get('error_description') ||
+    hashParams?.get('error') ||
+    null
+  )
+}
+
+export const clearOAuthCallbackParams = (): void => {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  url.searchParams.delete('code')
+  url.searchParams.delete('error')
+  url.searchParams.delete('error_description')
+  url.searchParams.delete('error_code')
+  url.searchParams.delete('state')
+  const nextHash = url.hash.startsWith('#/') ? url.hash : ''
+  window.history.replaceState({}, document.title, `${url.pathname}${url.search}${nextHash}`)
+}
+
+/**
+ * Starts Google OAuth via Supabase. Credentials stay on the Supabase server;
+ * the browser only receives a redirect back to this origin.
+ */
+export const signInWithGoogle = async () => {
+  if (!isSupabaseConfigured()) {
+    return { data: null, error: new Error('Supabase not configured') }
+  }
+
+  const redirectTo = `${window.location.origin}/login`
+
+  try {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        queryParams: {
+          prompt: 'select_account',
+        },
+      },
+    })
+    return { data, error }
+  } catch (err) {
+    console.error('❌ Google sign-in exception:', err)
     throw err
   }
 }

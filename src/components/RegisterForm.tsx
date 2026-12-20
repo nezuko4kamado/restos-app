@@ -10,6 +10,7 @@ import { signUp, signIn, supabase } from '@/lib/supabase';
 import { PasswordStrengthIndicator } from '@/components/PasswordStrengthIndicator';
 import { validatePassword } from '@/utils/passwordValidation';
 import { useLanguage } from '@/lib/i18n';
+import { GoogleAuthButton, AuthMethodDivider } from '@/components/GoogleAuthButton';
 
 interface RegisterFormProps {
   onSuccess?: () => void;
@@ -234,132 +235,137 @@ export function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) 
   };
 
   return (
-    <form onSubmit={handleRegister} className="space-y-6">
-      {error && (
-        <Alert variant="destructive" className="border-red-200 bg-red-50">
-          <AlertCircle className="h-5 w-5" />
-          <AlertDescription className="text-sm ml-2">{error}</AlertDescription>
-        </Alert>
-      )}
+    <div className="space-y-6">
+      <GoogleAuthButton disabled={loading} />
+      <AuthMethodDivider />
 
-      {/* Full Name Field */}
-      <div className="space-y-2">
-        <Label htmlFor="fullName" className="text-gray-700 font-medium">
-          {t('fullName') || 'Full Name'}
-        </Label>
-        <div className="relative">
-          <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-          <Input
-            id="fullName"
-            type="text"
-            placeholder={t('fullNamePlaceholder') || 'Mario Rossi'}
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-            disabled={loading}
-            autoFocus
-          />
-        </div>
-      </div>
-
-      {/* Email Field */}
-      <div className="space-y-2">
-        <Label htmlFor="register-email" className="text-gray-700 font-medium">
-          {t('email') || 'Email'}
-        </Label>
-        <div className="relative">
-          <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-          <Input
-            id="register-email"
-            type="email"
-            placeholder={t('emailPlaceholder') || 'tuo@email.com'}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-            disabled={loading}
-          />
-        </div>
-      </div>
-
-      {/* Password Field */}
-      <div className="space-y-2">
-        <Label htmlFor="register-password" className="text-gray-700 font-medium">
-          {t('password') || 'Password'}
-        </Label>
-        <div className="relative">
-          <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-          <Input
-            id="register-password"
-            type="password"
-            placeholder={t('passwordPlaceholder') || '••••••••'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-            disabled={loading}
-          />
-        </div>
-      </div>
-
-      {/* Password Strength Indicator */}
-      {password && <PasswordStrengthIndicator password={password} />}
-
-      {/* Confirm Password Field */}
-      <div className="space-y-2">
-        <Label htmlFor="confirm-password" className="text-gray-700 font-medium">
-          {t('confirmPassword') || 'Confirm Password'}
-        </Label>
-        <div className="relative">
-          <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-          <Input
-            id="confirm-password"
-            type="password"
-            placeholder={t('confirmPasswordPlaceholder') || '••••••••'}
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-            disabled={loading}
-          />
-        </div>
-        {confirmPassword && password !== confirmPassword && (
-          <p className="text-sm text-red-600 flex items-center gap-1">
-            <AlertCircle className="h-4 w-4" />
-            {t('passwordsDontMatch') || 'Passwords do not match'}
-          </p>
+      <form onSubmit={handleRegister} className="space-y-6">
+        {error && (
+          <Alert variant="destructive" className="border-red-200 bg-red-50">
+            <AlertCircle className="h-5 w-5" />
+            <AlertDescription className="text-sm ml-2">{error}</AlertDescription>
+          </Alert>
         )}
-      </div>
 
-      {/* Register Button */}
-      <Button
-        type="submit"
-        className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-6 text-base shadow-lg hover:shadow-xl transition-all"
-        disabled={loading || !fullName || !email || !password || !confirmPassword}
-      >
-        {loading ? (
-          <div className="flex items-center gap-2">
-            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-            <span>{t('registering') || 'Registering...'}</span>
+        {/* Full Name Field */}
+        <div className="space-y-2">
+          <Label htmlFor="fullName" className="text-gray-700 font-medium">
+            {t('fullName') || 'Full Name'}
+          </Label>
+          <div className="relative">
+            <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Input
+              id="fullName"
+              type="text"
+              placeholder={t('fullNamePlaceholder') || 'Mario Rossi'}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
+              disabled={loading}
+              autoFocus
+            />
           </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5" />
-            <span>{t('registerButton') || 'Register'}</span>
+        </div>
+
+        {/* Email Field */}
+        <div className="space-y-2">
+          <Label htmlFor="register-email" className="text-gray-700 font-medium">
+            {t('email') || 'Email'}
+          </Label>
+          <div className="relative">
+            <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Input
+              id="register-email"
+              type="email"
+              placeholder={t('emailPlaceholder') || 'tuo@email.com'}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
+              disabled={loading}
+            />
+          </div>
+        </div>
+
+        {/* Password Field */}
+        <div className="space-y-2">
+          <Label htmlFor="register-password" className="text-gray-700 font-medium">
+            {t('password') || 'Password'}
+          </Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Input
+              id="register-password"
+              type="password"
+              placeholder={t('passwordPlaceholder') || '••••••••'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
+              disabled={loading}
+            />
+          </div>
+        </div>
+
+        {/* Password Strength Indicator */}
+        {password && <PasswordStrengthIndicator password={password} />}
+
+        {/* Confirm Password Field */}
+        <div className="space-y-2">
+          <Label htmlFor="confirm-password" className="text-gray-700 font-medium">
+            {t('confirmPassword') || 'Confirm Password'}
+          </Label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <Input
+              id="confirm-password"
+              type="password"
+              placeholder={t('confirmPasswordPlaceholder') || '••••••••'}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
+              disabled={loading}
+            />
+          </div>
+          {confirmPassword && password !== confirmPassword && (
+            <p className="text-sm text-red-600 flex items-center gap-1">
+              <AlertCircle className="h-4 w-4" />
+              {t('passwordsDontMatch') || 'Passwords do not match'}
+            </p>
+          )}
+        </div>
+
+        {/* Register Button */}
+        <Button
+          type="submit"
+          className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-6 text-base shadow-lg hover:shadow-xl transition-all"
+          disabled={loading || !fullName || !email || !password || !confirmPassword}
+        >
+          {loading ? (
+            <div className="flex items-center gap-2">
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+              <span>{t('registering') || 'Registering...'}</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5" />
+              <span>{t('registerButton') || 'Register'}</span>
+            </div>
+          )}
+        </Button>
+
+        {/* Switch to Login */}
+        {onSwitchToLogin && (
+          <div className="text-center pt-2 border-t border-gray-200">
+            <button
+              type="button"
+              onClick={onSwitchToLogin}
+              className="text-purple-600 hover:text-purple-700 hover:underline cursor-pointer font-medium"
+              disabled={loading}
+            >
+              {t('hasAccount') || 'Already have an account? Login'}
+            </button>
           </div>
         )}
-      </Button>
-
-      {/* Switch to Login */}
-      {onSwitchToLogin && (
-        <div className="text-center pt-2 border-t border-gray-200">
-          <button
-            type="button"
-            onClick={onSwitchToLogin}
-            className="text-purple-600 hover:text-purple-700 hover:underline cursor-pointer font-medium"
-            disabled={loading}
-          >
-            {t('hasAccount') || 'Already have an account? Login'}
-          </button>
-        </div>
-      )}
-    </form>
+      </form>
+    </div>
   );
 }

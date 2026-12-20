@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { User, Session, AuthError } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured, isOAuthCallbackUrl } from '@/lib/supabase';
 
 interface AuthContextType {
   user: User | null;
@@ -69,6 +69,8 @@ async function ensureSubscriptionRecord(userId: string): Promise<void> {
 
 /** Maximum time to wait for auth initialization before showing the app */
 const AUTH_TIMEOUT_MS = 3000;
+/** OAuth PKCE/hash exchange can take longer than a normal session restore */
+const OAUTH_AUTH_TIMEOUT_MS = 15000;
 
 /** Fake user object for demo mode */
 const DEMO_USER: User = {
@@ -101,6 +103,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     let isMounted = true;
+    const oauthCallback = isOAuthCallbackUrl();
+    const authTimeoutMs = oauthCallback ? OAUTH_AUTH_TIMEOUT_MS : AUTH_TIMEOUT_MS;
+    const safetyTimeoutMs = oauthCallback ? OAUTH_AUTH_TIMEOUT_MS + 2000 : 5000;
 
     const forceStopLoading = () => {
       if (isMounted && !loadingResolvedRef.current) {
@@ -113,15 +118,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // CRITICAL FIX: Primary timeout - reduced to 3s for better UX
     const primaryTimeout = setTimeout(() => {
       if (isMounted && !loadingResolvedRef.current) {
-        console.warn('⚠️ [AUTH] Auth initialization timed out after', AUTH_TIMEOUT_MS, 'ms. Proceeding without session.');
+        console.warn('⚠️ [AUTH] Auth initialization timed out after', authTimeoutMs, 'ms. Proceeding without session.');
         forceStopLoading();
       }
-    }, AUTH_TIMEOUT_MS);
+    }, authTimeoutMs);
 
     // CRITICAL FIX: Secondary safety net - absolute maximum of 5s
     const safetyTimeout = setTimeout(() => {
       forceStopLoading();
-    }, 5000);
+    }, safetyTimeoutMs);
 
     // Set up the auth state change listener inside try/catch
     let subscription: { unsubscribe: () => void } | null = null;
@@ -170,7 +175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (isMounted) setIsPasswordRecovery(false);
         }
 
-        if (event === 'SIGNED_IN' && newSession?.user) {
+        if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && newSession?.user) {
           console.log('🔐 [AUTH] User signed in, ensuring subscription record...');
           // Don't await this - it's not critical for auth flow
           ensureSubscriptionRecord(newSession.user.id).catch(() => {});
@@ -192,7 +197,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // CRITICAL FIX: Race the getSession call against a timeout
         const sessionPromise = supabase.auth.getSession();
         const timeoutPromise = new Promise<null>((resolve) => {
-          setTimeout(() => resolve(null), AUTH_TIMEOUT_MS - 500);
+          setTimeout(() => resolve(null), Math.max(authTimeoutMs - 500, 1000));
         });
         
         const result = await Promise.race([sessionPromise, timeoutPromise]);

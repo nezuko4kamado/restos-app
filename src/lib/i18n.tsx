@@ -64,6 +64,12 @@ export interface Translations {
   emailAlreadyRegistered: string;
   registrationComplete: string;
   authError: string;
+  continueWithGoogle: string;
+  orDivider: string;
+  googleSignInError: string;
+  googleSignInLoading: string;
+  googleSignInCancelled: string;
+  completingGoogleSignIn: string;
   loading: string;
   selectLanguage: string;
   emailConfirmationNotice: string;

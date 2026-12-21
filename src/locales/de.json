@@ -931,5 +931,23 @@
       "tin": "Dosen",
       "tinOne": "Dose"
     }
+  },
+  "postScan": {
+    "resultTitle": "Ergebnis des Rechnungsscans",
+    "savedHint": "Die Rechnung wurde gespeichert. Prüfen Sie unten die Preisänderungen.",
+    "increasesDetected": "{count} Preiserhöhungen erkannt",
+    "increasesDetectedOne": "1 Preiserhöhung erkannt",
+    "increasesCost": "Diese Erhöhungen kosten Sie +{amount} auf dieser Rechnung",
+    "baselineTitle": "Referenzpreise gespeichert",
+    "baselineBody": "Referenzpreise gespeichert — bei Ihrer nächsten Rechnung warnen wir Sie automatisch, wenn ein Lieferant die Preise erhöht.",
+    "stableTitle": "Keine Preiserhöhungen",
+    "stableBody": "Gute Nachrichten — im Vergleich zu Ihren vorherigen Rechnungen wurden keine Preiserhöhungen erkannt.",
+    "savingsBody": "Einige Preise sind gesunken: Sie haben auf dieser Rechnung etwa {amount} gespart.",
+    "upgradeCta": "Erkennen Sie jeden Monat jede Lieferanten-Preiserhöhung — Upgrade auf Pro (9,99 €/Monat)",
+    "upgradeCtaLowScans": "Ihnen bleiben nur noch wenige Scans — Upgrade auf Pro (9,99 €/Monat)",
+    "upgradeButton": "Auf Pro upgraden",
+    "itemsTitle": "Extrahierte Positionen",
+    "qty": "Menge {quantity}",
+    "total": "Rechnungssumme"
   }
 }

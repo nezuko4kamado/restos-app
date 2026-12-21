@@ -1303,5 +1303,23 @@
       "tin": "skardinės",
       "tinOne": "skardinė"
     }
+  },
+  "postScan": {
+    "resultTitle": "Sąskaitos nuskaitymo rezultatas",
+    "savedHint": "Sąskaita išsaugota. Žemiau peržiūrėkite kainų pokyčius.",
+    "increasesDetected": "Aptikta kainų padidėjimų: {count}",
+    "increasesDetectedOne": "Aptiktas 1 kainos padidėjimas",
+    "increasesCost": "Šie padidėjimai šioje sąskaitoje jums kainuoja +{amount}",
+    "baselineTitle": "Pradinės kainos išsaugotos",
+    "baselineBody": "Pradinės kainos išsaugotos — kitoje sąskaitoje automatiškai įspėsime, jei kuris nors tiekėjas padidins kainas.",
+    "stableTitle": "Kainų padidėjimų nėra",
+    "stableBody": "Geros žinios — palyginti su ankstesnėmis sąskaitomis kainų padidėjimų neaptikta.",
+    "savingsBody": "Kai kurios kainos sumažėjo: šioje sąskaitoje sutaupėte apie {amount}.",
+    "upgradeCta": "Visą mėnesį pastebėkite kiekvieną tiekėjo kainų šuolį — pereikite prie Pro (9,99 €/mėn.)",
+    "upgradeCtaLowScans": "Liko nedaug nuskaitymų — pereikite prie Pro (9,99 €/mėn.)",
+    "upgradeButton": "Pereiti prie Pro",
+    "itemsTitle": "Išgautos eilutės",
+    "qty": "Kiekis {quantity}",
+    "total": "Sąskaitos suma"
   }
 }

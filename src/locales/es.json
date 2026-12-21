@@ -934,5 +934,23 @@
       "tin": "latas",
       "tinOne": "lata"
     }
+  },
+  "postScan": {
+    "resultTitle": "Resultado del escaneo de la factura",
+    "savedHint": "La factura se ha guardado. Revisa abajo los cambios de precio.",
+    "increasesDetected": "{count} subidas de precio detectadas",
+    "increasesDetectedOne": "1 subida de precio detectada",
+    "increasesCost": "Estas subidas te cuestan +{amount} en esta factura",
+    "baselineTitle": "Precios de referencia guardados",
+    "baselineBody": "Precios de referencia guardados: en tu próxima factura te avisaremos automáticamente si algún proveedor sube los precios.",
+    "stableTitle": "Sin subidas de precio",
+    "stableBody": "Buenas noticias: no se han detectado subidas de precio respecto a tus facturas anteriores.",
+    "savingsBody": "Algunos precios han bajado: has ahorrado unos {amount} en esta factura.",
+    "upgradeCta": "Detecta cada subida de tus proveedores todo el mes — Pásate a Pro (9,99 €/mes)",
+    "upgradeCtaLowScans": "Te quedan pocos escaneos — Pásate a Pro (9,99 €/mes)",
+    "upgradeButton": "Pásate a Pro",
+    "itemsTitle": "Artículos extraídos",
+    "qty": "Cant. {quantity}",
+    "total": "Total de la factura"
   }
 }

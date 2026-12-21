@@ -6,11 +6,19 @@ import { toast } from 'sonner';
 import type { Product, Supplier, Settings } from '@/types';
 import { extractDataFromImage, isOcrError, type InvoiceDataExtracted } from '@/lib/ocrService';
 import { useLanguage } from '@/lib/i18n';
-import { addSupplier, batchAddProducts, batchUpdateProducts, updateSupplier, checkScanLimit, incrementScanCount } from '@/lib/storage';
+import { addSupplier, batchAddProducts, batchUpdateProducts, updateSupplier, checkScanLimit, incrementScanCount, getSubscriptionLimits } from '@/lib/storage';
 import { findSimilarSupplier } from '@/lib/supplierUtils';
 import { formatPrice } from '@/lib/currency';
 import { cn } from '@/lib/utils';
 import { OcrErrorDialog } from '@/components/OcrErrorDialog';
+import { PostScanResultDialog, type PostScanLineItem } from '@/components/PostScanResultDialog';
+import {
+  compareInvoicePrices,
+  getExtractedUnitPrice,
+  getItemQuantity,
+  type InvoicePriceComparison,
+} from '@/lib/invoicePriceComparison';
+import { getRemainingScans } from '@/lib/postScanUpgradeCta';
 
 interface ExtractedProduct {
   name: string;
@@ -71,6 +79,7 @@ interface InvoiceScanFlowProps {
   settings: Settings;
   onSaveInvoiceRequest: (file: File, supplierId: string, supplierName: string, invoiceData?: InvoiceDataExtracted) => void | Promise<void>;
   onScanComplete?: () => void | Promise<void>;
+  onOpenUpgrade?: () => void;
 }
 
 
@@ -82,6 +91,7 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
   settings,
   onSaveInvoiceRequest,
   onScanComplete,
+  onOpenUpgrade,
 }, ref) {
   const { language, t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -91,6 +101,14 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
   const [processingSupplier, setProcessingSupplier] = useState('');
   const [processingProductCount, setProcessingProductCount] = useState(0);
   const [ocrErrorOpen, setOcrErrorOpen] = useState(false);
+  const [postScanOpen, setPostScanOpen] = useState(false);
+  const [postScanComparison, setPostScanComparison] = useState<InvoicePriceComparison | null>(null);
+  const [postScanItems, setPostScanItems] = useState<PostScanLineItem[]>([]);
+  const [postScanSupplierName, setPostScanSupplierName] = useState('');
+  const [postScanInvoiceNumber, setPostScanInvoiceNumber] = useState<string | undefined>(undefined);
+  const [postScanTotal, setPostScanTotal] = useState<number | undefined>(undefined);
+  const [postScanPlan, setPostScanPlan] = useState<string>('free');
+  const [postScanRemainingScans, setPostScanRemainingScans] = useState<number | null>(null);
 
   useImperativeHandle(ref, () => ({
     openPicker: () => {
@@ -394,6 +412,26 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
       // Usa direttamente i prodotti locali per matching e confronto prezzi
       // Lo stato locale è già sincronizzato con il DB dopo ogni operazione
       const allKnownProducts: Product[] = [...products];
+
+      // Compare against last known prices BEFORE this scan updates the catalog.
+      const comparison = compareInvoicePrices({
+        extractedItems: allExtractedProducts.map((extracted) => ({
+          name: extracted.name,
+          unitPrice: getExtractedUnitPrice(extracted),
+          quantity: extracted.quantity,
+        })),
+        savedProducts: products.map((product) => ({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          unit_price: product.unit_price,
+          discounted_price: product.discounted_price,
+          supplier_id: product.supplier_id,
+          supplierName: suppliers.find((supplier) => supplier.id === product.supplier_id)?.name,
+        })),
+        supplierId,
+        supplierName,
+      });
 
       for (const extracted of allExtractedProducts) {
         const extractedCode = extracted.code_description?.trim();
@@ -750,6 +788,44 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
         }
       }
 
+      const lineItems: PostScanLineItem[] = allExtractedProducts.map((extracted) => {
+        const unitPrice = getExtractedUnitPrice(extracted);
+        const quantity = getItemQuantity(extracted.quantity);
+        return {
+          name: extracted.name,
+          quantity,
+          unitPrice,
+          lineTotal: Math.round(unitPrice * quantity * 100) / 100,
+        };
+      });
+
+      let plan = 'free';
+      let remainingScans: number | null = null;
+      try {
+        const limits = await getSubscriptionLimits();
+        if (limits) {
+          plan = String(limits.subscription_type || 'free');
+          remainingScans = getRemainingScans(limits.scans_used, limits.scans_limit);
+        }
+      } catch (limitsError) {
+        console.error('❌ [UPLOAD] Error reading subscription after scan:', limitsError);
+      }
+
+      setPostScanComparison(comparison);
+      setPostScanItems(lineItems);
+      setPostScanSupplierName(supplierName);
+      setPostScanInvoiceNumber(invoiceData?.invoice_number || invoiceData?.invoiceNumber);
+      setPostScanTotal(
+        typeof invoiceData?.total_amount === 'number'
+          ? invoiceData.total_amount
+          : typeof invoiceData?.totalAmount === 'number'
+            ? invoiceData.totalAmount
+            : undefined
+      );
+      setPostScanPlan(plan);
+      setPostScanRemainingScans(remainingScans);
+      setPostScanOpen(true);
+
     } catch (error) {
       console.error('❌ [UPLOAD] Upload error:', error);
       if (!ocrCompleted || isOcrError(error)) {
@@ -771,7 +847,7 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
       event.target.value = '';
       console.log('🚀 [UPLOAD] ========== END UPLOAD ==========');
     }
-  }, [products, suppliers, settings.country, t, setProducts, setSuppliers, onSaveInvoiceRequest, onScanComplete]);
+  }, [products, suppliers, settings.country, settings.defaultCurrency, t, setProducts, setSuppliers, onSaveInvoiceRequest, onScanComplete]);
 
 
 
@@ -890,6 +966,23 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
         onRetry={() => {
           setOcrErrorOpen(false);
           fileInputRef.current?.click();
+        }}
+      />
+
+      <PostScanResultDialog
+        open={postScanOpen}
+        onOpenChange={setPostScanOpen}
+        comparison={postScanComparison}
+        items={postScanItems}
+        supplierName={postScanSupplierName}
+        invoiceNumber={postScanInvoiceNumber}
+        total={postScanTotal}
+        currency={settings.defaultCurrency || 'EUR'}
+        plan={postScanPlan}
+        remainingScans={postScanRemainingScans}
+        onUpgrade={() => {
+          setPostScanOpen(false);
+          onOpenUpgrade?.();
         }}
       />
 

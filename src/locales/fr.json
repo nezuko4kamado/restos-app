@@ -929,5 +929,23 @@
       "tin": "boîtes",
       "tinOne": "boîte"
     }
+  },
+  "postScan": {
+    "resultTitle": "Résultat du scan de facture",
+    "savedHint": "La facture a été enregistrée. Consultez ci-dessous les changements de prix.",
+    "increasesDetected": "{count} hausses de prix détectées",
+    "increasesDetectedOne": "1 hausse de prix détectée",
+    "increasesCost": "Ces hausses vous coûtent +{amount} sur cette facture",
+    "baselineTitle": "Prix de référence enregistrés",
+    "baselineBody": "Prix de référence enregistrés — sur votre prochaine facture, nous vous alerterons automatiquement si un fournisseur augmente ses prix.",
+    "stableTitle": "Aucune hausse de prix",
+    "stableBody": "Bonne nouvelle — aucune hausse de prix détectée par rapport à vos factures précédentes.",
+    "savingsBody": "Certains prix ont baissé : vous avez économisé environ {amount} sur cette facture.",
+    "upgradeCta": "Repérez chaque hausse fournisseur tout le mois — Passez à Pro (9,99 €/mois)",
+    "upgradeCtaLowScans": "Il vous reste peu de scans — Passez à Pro (9,99 €/mois)",
+    "upgradeButton": "Passer à Pro",
+    "itemsTitle": "Articles extraits",
+    "qty": "Qté {quantity}",
+    "total": "Total de la facture"
   }
 }

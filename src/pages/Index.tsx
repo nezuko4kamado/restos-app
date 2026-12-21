@@ -1332,6 +1332,7 @@ export default function Index() {
         settings={settings}
         onSaveInvoiceRequest={handleSaveInvoiceRequest}
         onScanComplete={handleScanComplete}
+        onOpenUpgrade={() => setActiveTab('subscriptions')}
       />
 
       <ScanInvoiceStartDialog

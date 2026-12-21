@@ -944,5 +944,23 @@
       "tin": "tins",
       "tinOne": "tin"
     }
+  },
+  "postScan": {
+    "resultTitle": "Invoice scan result",
+    "savedHint": "This invoice was saved. Review the price changes below.",
+    "increasesDetected": "{count} price increases detected",
+    "increasesDetectedOne": "1 price increase detected",
+    "increasesCost": "These increases cost you +{amount} on this invoice",
+    "baselineTitle": "Baseline prices saved",
+    "baselineBody": "Baseline prices saved — on your next invoice we'll automatically alert you if any supplier raises prices.",
+    "stableTitle": "No price increases",
+    "stableBody": "Good news — no price increases detected vs your previous invoices.",
+    "savingsBody": "Some prices dropped, saving you about {amount} on this invoice.",
+    "upgradeCta": "Spot every supplier hike all month — Upgrade to Pro (€9.99/mo)",
+    "upgradeCtaLowScans": "You're running low on scans — Upgrade to Pro (€9.99/mo)",
+    "upgradeButton": "Upgrade to Pro",
+    "itemsTitle": "Extracted items",
+    "qty": "Qty {quantity}",
+    "total": "Invoice total"
   }
 }

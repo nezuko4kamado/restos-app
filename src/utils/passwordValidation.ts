@@ -63,18 +63,18 @@ export function getPasswordStrength(password: string): PasswordStrength {
 }
 
 /**
- * Gets a user-friendly message for password strength
+ * Gets the translation key for a password strength level
  * @param strength - The password strength level
- * @returns A descriptive message
+ * @returns Translation key for the strength message
  */
 export function getPasswordStrengthMessage(strength: PasswordStrength): string {
   switch (strength) {
     case 'weak':
-      return 'Password debole - Aggiungi più caratteri e varietà';
+      return 'passwordStrengthWeak';
     case 'medium':
-      return 'Password media - Quasi sicura!';
+      return 'passwordStrengthMedium';
     case 'strong':
-      return 'Password forte - Ottima scelta!';
+      return 'passwordStrengthStrong';
   }
 }
 

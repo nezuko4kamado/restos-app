@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,13 +28,18 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const [showRegister, setShowRegister] = useState(false);
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [oauthCallbackPending, setOauthCallbackPending] = useState(() => isOAuthCallbackUrl() && !getOAuthCallbackError());
   const { signIn, enterDemoMode, user, isDemoMode, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showRegister, setShowRegister] = useState(() => searchParams.get('mode') === 'register');
   
   const { language, setLanguage, t } = useLanguage();
+
+  useEffect(() => {
+    setShowRegister(searchParams.get('mode') === 'register');
+  }, [searchParams]);
 
   useEffect(() => {
     const callbackError = getOAuthCallbackError();
@@ -120,30 +125,14 @@ export default function Login() {
 
   const handleSwitchToLogin = () => {
     setShowRegister(false);
-  };
-
-  const getForgotPasswordText = () => {
-    switch (language) {
-      case 'it': return 'Hai dimenticato la password?';
-      case 'en': return 'Forgot password?';
-      case 'es': return '¿Olvidaste tu contraseña?';
-      case 'fr': return 'Mot de passe oublié ?';
-      case 'de': return 'Passwort vergessen?';
-      case 'lt': return 'Pamiršote slaptažodį?';
-      default: return 'Forgot password?';
+    if (searchParams.get('mode') === 'register') {
+      setSearchParams({}, { replace: true });
     }
   };
 
-  const getPasswordLabel = () => {
-    switch (language) {
-      case 'it': return 'Password';
-      case 'en': return 'Password';
-      case 'es': return 'Contraseña';
-      case 'fr': return 'Mot de passe';
-      case 'de': return 'Passwort';
-      case 'lt': return 'Slaptažodis';
-      default: return 'Password';
-    }
+  const handleSwitchToRegister = () => {
+    setShowRegister(true);
+    setSearchParams({ mode: 'register' }, { replace: true });
   };
 
   return (
@@ -179,10 +168,10 @@ export default function Login() {
               <p className="text-gray-600">
                 {showRegister ? t('registerDescription') : t('loginDescription')}
               </p>
-              <div className="mt-3 inline-flex items-center gap-2 bg-green-50 border border-green-200 rounded-full px-4 py-1.5">
-                <span className="text-green-600 text-sm font-semibold">✓ Inizia subito gratuitamente</span>
+              <div className="mt-3 inline-flex flex-wrap items-center justify-center gap-2 bg-green-50 border border-green-200 rounded-full px-4 py-1.5">
+                <span className="text-green-600 text-sm font-semibold">✓ {t('startFreeBanner')}</span>
                 <span className="text-gray-400 text-xs"> — </span>
-                <span className="text-gray-500 text-xs">Nessun costo nascosto</span>
+                <span className="text-gray-500 text-xs">{t('noHiddenCosts')}</span>
               </div>
             </div>
 
@@ -232,7 +221,7 @@ export default function Login() {
                   {/* Password Field */}
                   <div className="space-y-2">
                     <Label htmlFor="password" className="text-gray-700 font-medium">
-                      {getPasswordLabel()}
+                      {t('password')}
                     </Label>
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
@@ -276,7 +265,7 @@ export default function Login() {
                       className="text-sm text-purple-600 hover:text-purple-700 hover:underline font-medium transition-colors"
                       disabled={loading}
                     >
-                      {getForgotPasswordText()}
+                      {t('forgotPassword')}
                     </button>
                   </div>
 
@@ -284,7 +273,7 @@ export default function Login() {
                   <div className="text-center pt-2 border-t border-gray-200">
                     <button
                       type="button"
-                      onClick={() => setShowRegister(true)}
+                      onClick={handleSwitchToRegister}
                       className="text-purple-600 hover:text-purple-700 hover:underline cursor-pointer font-medium"
                       disabled={loading}
                     >

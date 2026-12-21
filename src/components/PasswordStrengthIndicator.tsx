@@ -7,6 +7,7 @@ import {
   getPasswordStrengthColor,
   type PasswordValidationResult,
 } from '@/utils/passwordValidation';
+import { useLanguage } from '@/lib/i18n';
 
 interface PasswordStrengthIndicatorProps {
   password: string;
@@ -17,6 +18,7 @@ export function PasswordStrengthIndicator({
   password,
   showRequirements = true,
 }: PasswordStrengthIndicatorProps) {
+  const { t } = useLanguage();
   const validation: PasswordValidationResult = useMemo(
     () => validatePassword(password),
     [password]
@@ -24,7 +26,7 @@ export function PasswordStrengthIndicator({
 
   const { requirements, strength, score } = validation;
   const strengthColor = getPasswordStrengthColor(strength);
-  const strengthMessage = getPasswordStrengthMessage(strength);
+  const strengthMessage = t(getPasswordStrengthMessage(strength));
   const progressValue = (score / 5) * 100;
 
   if (!password) {
@@ -33,12 +35,11 @@ export function PasswordStrengthIndicator({
 
   return (
     <div className="space-y-3">
-      {/* Strength Bar */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-gray-600 font-medium">Forza Password:</span>
+        <div className="flex items-center justify-between text-sm gap-2">
+          <span className="text-gray-600 font-medium">{t('passwordStrength')}</span>
           <span
-            className={`font-semibold ${
+            className={`font-semibold text-right ${
               strength === 'weak'
                 ? 'text-red-600'
                 : strength === 'medium'
@@ -58,27 +59,26 @@ export function PasswordStrengthIndicator({
         </div>
       </div>
 
-      {/* Requirements List */}
       {showRequirements && (
         <div className="space-y-2 pt-2 border-t border-gray-200">
-          <p className="text-sm font-medium text-gray-700">Requisiti password:</p>
+          <p className="text-sm font-medium text-gray-700">{t('passwordRequirements')}</p>
           <div className="space-y-1.5">
             <RequirementItem
               met={requirements.minLength}
-              text="Minimo 8 caratteri"
+              text={t('passwordReqMinLength')}
             />
             <RequirementItem
               met={requirements.hasUppercase}
-              text="Almeno una lettera maiuscola (A-Z)"
+              text={t('passwordReqUppercase')}
             />
             <RequirementItem
               met={requirements.hasLowercase}
-              text="Almeno una lettera minuscola (a-z)"
+              text={t('passwordReqLowercase')}
             />
-            <RequirementItem met={requirements.hasNumber} text="Almeno un numero (0-9)" />
+            <RequirementItem met={requirements.hasNumber} text={t('passwordReqNumber')} />
             <RequirementItem
               met={requirements.hasSpecialChar}
-              text="Almeno un carattere speciale (!@#$%^&*)"
+              text={t('passwordReqSpecial')}
             />
           </div>
         </div>

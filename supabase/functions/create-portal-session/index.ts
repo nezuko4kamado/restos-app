@@ -11,6 +11,17 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+const DEFAULT_APP_ORIGIN = 'https://restos-app.vercel.app'
+
+// Stripe rejects non-http(s) return URLs (e.g. capacitor://localhost on Android).
+function resolveAppOrigin(originHeader: string | null): string {
+  const origin = (originHeader || '').trim().replace(/\/+$/, '')
+  if (origin.startsWith('http://') || origin.startsWith('https://')) {
+    return origin
+  }
+  return DEFAULT_APP_ORIGIN
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -48,10 +59,12 @@ serve(async (req) => {
       throw new Error('No Stripe customer found')
     }
 
+    const appOrigin = resolveAppOrigin(req.headers.get('origin'))
+
     // Create portal session
     const session = await stripe.billingPortal.sessions.create({
       customer: subscription.stripe_customer_id,
-      return_url: `${req.headers.get('origin')}/dashboard`,
+      return_url: `${appOrigin}/dashboard`,
     })
 
     return new Response(

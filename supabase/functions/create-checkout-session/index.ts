@@ -11,6 +11,17 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+const DEFAULT_APP_ORIGIN = 'https://restos-app.vercel.app'
+
+// Stripe rejects non-http(s) return URLs (e.g. capacitor://localhost on Android).
+function resolveAppOrigin(originHeader: string | null): string {
+  const origin = (originHeader || '').trim().replace(/\/+$/, '')
+  if (origin.startsWith('http://') || origin.startsWith('https://')) {
+    return origin
+  }
+  return DEFAULT_APP_ORIGIN
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -26,6 +37,11 @@ serve(async (req) => {
           headers: { Authorization: req.headers.get('Authorization')! },
         },
       }
+    )
+
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
     // Get the user
@@ -74,12 +90,22 @@ serve(async (req) => {
       })
       customerId = customer.id
 
-      // Update subscription with customer ID
-      await supabaseClient
+      // Persist the customer ID with the service role so RLS cannot silently skip the write
+      // and cause duplicate Stripe customers on the next checkout.
+      const { error: customerIdError } = await supabaseAdmin
         .from('user_subscriptions')
         .update({ stripe_customer_id: customerId })
         .eq('user_id', user.id)
+
+      if (customerIdError) {
+        console.error(
+          `Failed to save stripe_customer_id ${customerId} for user ${user.id}:`,
+          customerIdError
+        )
+      }
     }
+
+    const appOrigin = resolveAppOrigin(req.headers.get('origin'))
 
     // Create checkout session
     const session = await stripe.checkout.sessions.create({
@@ -91,8 +117,8 @@ serve(async (req) => {
         },
       ],
       mode: 'subscription',
-      success_url: `${req.headers.get('origin')}/dashboard?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${req.headers.get('origin')}/dashboard`,
+      success_url: `${appOrigin}/dashboard?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${appOrigin}/dashboard`,
       metadata: {
         user_id: user.id,
         plan_type: planType,

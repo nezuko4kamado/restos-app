@@ -11,6 +11,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import Dashboard from '@/components/Dashboard';
 import ProductsSectionEnhanced from '@/components/ProductsSectionEnhanced';
 import InvoiceScanFlow, { type InvoiceScanFlowHandle } from '@/components/InvoiceScanFlow';
+import { ScanInvoiceStartDialog } from '@/components/ScanInvoiceStartDialog';
+import { SampleInvoicePreview } from '@/components/SampleInvoicePreview';
 import SuppliersSection from '@/components/SuppliersSection';
 import OrdersSectionEnhanced from '@/components/OrdersSectionEnhanced';
 import { SettingsSection } from '@/components/SettingsSection';
@@ -88,6 +90,8 @@ export default function Index() {
   const [dataLoaded, setDataLoaded] = useState(false);
   const invoiceScanRef = useRef<InvoiceScanFlowHandle>(null);
   const [invoicesRefreshKey, setInvoicesRefreshKey] = useState(0);
+  const [scanStartOpen, setScanStartOpen] = useState(false);
+  const [samplePreviewOpen, setSamplePreviewOpen] = useState(false);
   
   // CRITICAL FIX: Add flag to prevent auto-save during initial load
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -701,6 +705,17 @@ export default function Index() {
   };
 
   const handleScanInvoice = () => {
+    setScanStartOpen(true);
+  };
+
+  const handleTrySampleInvoice = () => {
+    setScanStartOpen(false);
+    setSamplePreviewOpen(true);
+  };
+
+  const handleStartRealScan = () => {
+    setScanStartOpen(false);
+    setSamplePreviewOpen(false);
     if (isDemoMode) {
       toast.info(t('demoActionBlocked'), {
         description: t('demoRegisterPrompt'),
@@ -1227,6 +1242,7 @@ export default function Index() {
               onSectionChange={handleSectionChange}
               onClearAlerts={handleClearAlerts}
               onScanInvoice={handleScanInvoice}
+              onTrySampleInvoice={handleTrySampleInvoice}
             />
           )}
 
@@ -1241,6 +1257,7 @@ export default function Index() {
                 onSaveInvoiceRequest={handleSaveInvoiceRequest}
                 onNavigateToComparison={handleNavigateToComparison}
                 onScanInvoice={handleScanInvoice}
+                onTrySampleInvoice={handleTrySampleInvoice}
               />
             </ErrorBoundary>
           )}
@@ -1277,6 +1294,7 @@ export default function Index() {
               settings={settings}
               onInvoicesChanged={handleInvoicesChanged}
               onScanInvoice={handleScanInvoice}
+              onTrySampleInvoice={handleTrySampleInvoice}
               refreshKey={invoicesRefreshKey}
             />
           )}
@@ -1314,6 +1332,19 @@ export default function Index() {
         settings={settings}
         onSaveInvoiceRequest={handleSaveInvoiceRequest}
         onScanComplete={handleScanComplete}
+      />
+
+      <ScanInvoiceStartDialog
+        open={scanStartOpen}
+        onOpenChange={setScanStartOpen}
+        onScanRealInvoice={handleStartRealScan}
+        onTrySampleInvoice={handleTrySampleInvoice}
+      />
+
+      <SampleInvoicePreview
+        open={samplePreviewOpen}
+        onOpenChange={setSamplePreviewOpen}
+        onScanRealInvoice={handleStartRealScan}
       />
 
       {/* Footer */}

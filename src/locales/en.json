@@ -783,7 +783,6 @@
   "productsNotSaved": "NOT saved",
   "upgradePlanForMore": "Upgrade your plan to save more products.",
   "currentProducts": "Current products",
-  "continueWithGoogle": "Continue with Google",
   "orWithEmail": "or with email",
   "googleAuthError": "Error during Google sign-in",
   "tryDemoButton": "Try Demo Mode",
@@ -915,5 +914,35 @@
     "ctaTitle": "Ready to save time and money?",
     "ctaSubtitle": "Try RESTOS today. No commitment.",
     "tryDemoFree": "Try the free demo"
+  },
+  "sampleInvoice": {
+    "tryCta": "Try with a sample invoice",
+    "badge": "Sample",
+    "banner": "Sample invoice preview — not saved to your data & doesn't use a scan",
+    "scanModalTitle": "Scan an invoice",
+    "scanModalHint": "No invoice handy? Try the sample preview — it's only a demonstration.",
+    "scanningTitle": "Analyzing the sample invoice...",
+    "scanningHint": "We're showing how RESTOS extracts products, prices, and increases.",
+    "previewTitle": "Invoice extraction result",
+    "supplierName": "Rossi Food Distribution Ltd.",
+    "invoiceDate": "Invoice date",
+    "impactTitle": "{count} price increases detected",
+    "impactBody": "Compared with the previous invoice, these increases cost you about {amount} extra on this order.",
+    "vsPrevious": "vs previous invoice",
+    "total": "Invoice total",
+    "scanRealCta": "Scan your real invoice now",
+    "products": {
+      "mozzarella": "Fior di Latte Mozzarella",
+      "oliveOil": "Extra Virgin Olive Oil",
+      "sanMarzano": "San Marzano Peeled Tomatoes",
+      "pizzaFlour": "Type 00 Pizza Flour",
+      "prosciutto": "Prosciutto Crudo"
+    },
+    "units": {
+      "kg": "kg",
+      "liter": "L",
+      "tin": "tins",
+      "tinOne": "tin"
+    }
   }
 }

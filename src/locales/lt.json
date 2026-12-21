@@ -1160,7 +1160,6 @@
   "productsNotSaved": "NEIŠSAUGOTA",
   "upgradePlanForMore": "Atnaujinkite planą, kad galėtumėte išsaugoti daugiau produktų.",
   "currentProducts": "Dabartiniai produktai",
-  "continueWithGoogle": "Tęsti su Google",
   "orWithEmail": "arba su el. paštu",
   "googleAuthError": "Klaida prisijungiant su Google",
   "tryDemoButton": "Išbandyti Demo režimą",
@@ -1274,5 +1273,35 @@
     "ctaTitle": "Pasiruošę sutaupyti laiko ir pinigų?",
     "ctaSubtitle": "Išbandykite RESTOS šiandien. Be įsipareigojimų.",
     "tryDemoFree": "Išbandyti nemokamą demo"
+  },
+  "sampleInvoice": {
+    "tryCta": "Išbandyti su pavyzdine sąskaita",
+    "badge": "Pavyzdys",
+    "banner": "Pavyzdinės sąskaitos peržiūra — neišsaugoma jūsų duomenyse ir nenaudoja nuskaitymo",
+    "scanModalTitle": "Nuskaityti sąskaitą",
+    "scanModalHint": "Neturite sąskaitos po ranka? Išbandykite pavyzdinę peržiūrą — tai tik demonstracija.",
+    "scanningTitle": "Analizuojama pavyzdinė sąskaita...",
+    "scanningHint": "Rodome, kaip RESTOS ištraukia produktus, kainas ir pabrangimus.",
+    "previewTitle": "Sąskaitos nuskaitymo rezultatas",
+    "supplierName": "Rossi maisto distribucija UAB",
+    "invoiceDate": "Sąskaitos data",
+    "impactTitle": "Aptikti {count} kainų padidėjimai",
+    "impactBody": "Palyginti su ankstesne sąskaita, šie pabrangimai šiame užsakyme kainuoja apie {amount} daugiau.",
+    "vsPrevious": "palyginti su ankstesne sąskaita",
+    "total": "Sąskaitos suma",
+    "scanRealCta": "Nuskaitykite tikrą sąskaitą dabar",
+    "products": {
+      "mozzarella": "Mocarelos sūris Fior di Latte",
+      "oliveOil": "Ypač tyras alyvuogių aliejus",
+      "sanMarzano": "Nulupti San Marzano pomidorai",
+      "pizzaFlour": "Tipo 00 miltai picai",
+      "prosciutto": "Prosciutto Crudo kumpis"
+    },
+    "units": {
+      "kg": "kg",
+      "liter": "l",
+      "tin": "skardinės",
+      "tinOne": "skardinė"
+    }
   }
 }

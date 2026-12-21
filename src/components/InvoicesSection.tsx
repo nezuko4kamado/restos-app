@@ -24,6 +24,7 @@ import {
   X
 } from 'lucide-react';
 import { ScanInvoiceButton } from '@/components/InvoiceScanFlow';
+import { SampleInvoiceCta } from '@/components/SampleInvoiceCta';
 import { InvoiceService, type Invoice as InvoiceType, type InvoiceFilters } from '@/lib/invoiceService';
 import { getProducts, getSuppliers, updateInvoice, type Product } from '@/lib/storage';
 import { toast } from 'sonner';
@@ -60,6 +61,7 @@ interface InvoicesSectionProps {
   settings: Settings;
   onInvoicesChanged?: () => void;
   onScanInvoice?: () => void;
+  onTrySampleInvoice?: () => void;
   refreshKey?: number;
 }
 
@@ -82,7 +84,7 @@ function normalizeInvoiceItem(raw: any): InvoiceProduct {
   return { name, quantity, unit_price, total, vat_rate };
 }
 
-export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, refreshKey = 0 }: InvoicesSectionProps) {
+export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, onTrySampleInvoice, refreshKey = 0 }: InvoicesSectionProps) {
   const { t } = useLanguage();
   const [invoices, setInvoices] = useState<InvoiceType[]>([]);
   const [stats, setStats] = useState({
@@ -565,10 +567,15 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, re
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100">{t('invoices')}</h2>
         </div>
-        <ScanInvoiceButton
-          label={t('scanInvoice')}
-          onClick={() => onScanInvoice?.()}
-        />
+        <div className="flex flex-col gap-2 w-full sm:w-auto">
+          <ScanInvoiceButton
+            label={t('scanInvoice')}
+            onClick={() => onScanInvoice?.()}
+          />
+          {invoices.length === 0 && onTrySampleInvoice && (
+            <SampleInvoiceCta onClick={onTrySampleInvoice} />
+          )}
+        </div>
       </div>
 
       {/* Header Stats */}
@@ -767,12 +774,15 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, re
                 {invoices.length === 0 ? t('scanInvoiceHowItWorks') : t('invoicesSection.noInvoicesFoundDesc')}
               </p>
               {invoices.length === 0 && (
-                <div className="mt-5 w-full">
+                <div className="mt-5 w-full space-y-2">
                   <ScanInvoiceButton
                     label={t('scanYourFirstInvoice')}
                     onClick={() => onScanInvoice?.()}
                     fullWidth
                   />
+                  {onTrySampleInvoice && (
+                    <SampleInvoiceCta onClick={onTrySampleInvoice} />
+                  )}
                 </div>
               )}
             </CardContent>

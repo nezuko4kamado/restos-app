@@ -19,6 +19,7 @@ import { addProduct, updateProduct, deleteProduct, saveProductComparison, checkP
 import { exportProductsToExcel, exportProductsToPDF } from '@/lib/exportUtils';
 import PriceChangeIndicator from '@/components/PriceChangeIndicator';
 import { formatPrice } from '@/lib/currency';
+import { SampleInvoiceCta } from '@/components/SampleInvoiceCta';
 
 interface ProductsSectionEnhancedProps {
   products: Product[];
@@ -29,6 +30,7 @@ interface ProductsSectionEnhancedProps {
   onSaveInvoiceRequest: (file: File, supplierId: string, supplierName: string, invoiceData?: InvoiceDataExtracted) => void;
   onNavigateToComparison?: (productId: string) => void;
   onScanInvoice?: () => void;
+  onTrySampleInvoice?: () => void;
 }
 
 interface TranslationFunction {
@@ -183,7 +185,8 @@ export default function ProductsSectionEnhanced({
   settings,
   onSaveInvoiceRequest,
   onNavigateToComparison,
-  onScanInvoice
+  onScanInvoice,
+  onTrySampleInvoice
 }: ProductsSectionEnhancedProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -887,6 +890,11 @@ export default function ProductsSectionEnhanced({
                 t('addFirstProduct') || 'Add your first product to get started'
               )}
             </p>
+            {products.length === 0 && !searchQuery && selectedSupplierFilter === 'all' && onTrySampleInvoice && (
+              <div className="mt-5 mx-auto w-full max-w-sm px-4">
+                <SampleInvoiceCta onClick={onTrySampleInvoice} />
+              </div>
+            )}
           </div>
         )}
       </CardContent>

@@ -770,7 +770,6 @@
   "productsNotSaved": "NICHT gespeichert",
   "upgradePlanForMore": "Upgraden Sie Ihren Plan, um mehr Produkte zu speichern.",
   "currentProducts": "Aktuelle Produkte",
-  "continueWithGoogle": "Weiter mit Google",
   "orWithEmail": "oder mit E-Mail",
   "googleAuthError": "Fehler bei der Google-Anmeldung",
   "tryDemoButton": "Demo-Modus testen",
@@ -902,5 +901,35 @@
     "ctaTitle": "Bereit, Zeit und Geld zu sparen?",
     "ctaSubtitle": "Testen Sie RESTOS heute. Unverbindlich.",
     "tryDemoFree": "Kostenlose Demo testen"
+  },
+  "sampleInvoice": {
+    "tryCta": "Mit einer Beispielrechnung testen",
+    "badge": "Beispiel",
+    "banner": "Vorschau einer Beispielrechnung — wird nicht in Ihren Daten gespeichert und verbraucht keinen Scan",
+    "scanModalTitle": "Rechnung scannen",
+    "scanModalHint": "Keine Rechnung zur Hand? Testen Sie die Beispielvorschau — das ist nur eine Demonstration.",
+    "scanningTitle": "Beispielrechnung wird analysiert...",
+    "scanningHint": "So extrahiert RESTOS Produkte, Preise und Preiserhöhungen.",
+    "previewTitle": "Ergebnis der Rechnungserkennung",
+    "supplierName": "Rossi Lebensmittelvertrieb GmbH",
+    "invoiceDate": "Rechnungsdatum",
+    "impactTitle": "{count} Preiserhöhungen erkannt",
+    "impactBody": "Im Vergleich zur vorherigen Rechnung kosten Sie diese Erhöhungen bei dieser Bestellung etwa {amount} mehr.",
+    "vsPrevious": "gegenüber der vorherigen Rechnung",
+    "total": "Rechnungssumme",
+    "scanRealCta": "Jetzt Ihre echte Rechnung scannen",
+    "products": {
+      "mozzarella": "Mozzarella Fior di Latte",
+      "oliveOil": "Natives Olivenöl Extra",
+      "sanMarzano": "Geschälte San-Marzano-Tomaten",
+      "pizzaFlour": "Pizzamehl Tipo 00",
+      "prosciutto": "Prosciutto Crudo"
+    },
+    "units": {
+      "kg": "kg",
+      "liter": "L",
+      "tin": "Dosen",
+      "tinOne": "Dose"
+    }
   }
 }

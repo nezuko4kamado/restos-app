@@ -7,6 +7,7 @@ import { useLanguage } from '@/lib/i18n';
 import { toast } from 'sonner';
 import { formatPrice } from '@/lib/currency';
 import { ScanInvoiceButton } from '@/components/InvoiceScanFlow';
+import { SampleInvoiceCta } from '@/components/SampleInvoiceCta';
 
 interface DashboardProps {
   products: Product[];
@@ -19,12 +20,14 @@ interface DashboardProps {
   onSectionChange?: (section: string) => void;
   onClearAlerts?: () => void;
   onScanInvoice?: () => void;
+  onTrySampleInvoice?: () => void;
 }
 
-export default function Dashboard({ products, suppliers, orders, invoices, priceAlerts, priceAlertsCount = 0, settings, onSectionChange, onClearAlerts, onScanInvoice }: DashboardProps) {
+export default function Dashboard({ products, suppliers, orders, invoices, priceAlerts, priceAlertsCount = 0, settings, onSectionChange, onClearAlerts, onScanInvoice, onTrySampleInvoice }: DashboardProps) {
   const { t } = useLanguage();
   const currency = settings.defaultCurrency || 'EUR';
   const isEmptyCatalog = products.length === 0 && invoices.length === 0;
+  const showSampleInvoiceCta = products.length === 0 || invoices.length === 0;
   
   // Calculate totals with null/undefined checks
   const totalProductsValue = products.reduce((sum, p) => sum + (p.price || 0), 0);
@@ -110,6 +113,9 @@ export default function Dashboard({ products, suppliers, orders, invoices, price
               onClick={() => onScanInvoice?.()}
               fullWidth
             />
+            {showSampleInvoiceCta && onTrySampleInvoice && (
+              <SampleInvoiceCta onClick={onTrySampleInvoice} />
+            )}
           </div>
         </Card>
       ) : (
@@ -118,10 +124,15 @@ export default function Dashboard({ products, suppliers, orders, invoices, price
             <h2 className="text-lg sm:text-xl font-bold text-gray-800 dark:text-slate-100">{t('dashboard')}</h2>
             <p className="text-sm text-gray-500 dark:text-slate-400">{t('scanInvoiceHowItWorks')}</p>
           </div>
-          <ScanInvoiceButton
-            label={t('scanInvoice')}
-            onClick={() => onScanInvoice?.()}
-          />
+          <div className="flex flex-col gap-2 w-full sm:w-auto">
+            <ScanInvoiceButton
+              label={t('scanInvoice')}
+              onClick={() => onScanInvoice?.()}
+            />
+            {showSampleInvoiceCta && onTrySampleInvoice && (
+              <SampleInvoiceCta onClick={onTrySampleInvoice} fullWidth />
+            )}
+          </div>
         </div>
       )}
 

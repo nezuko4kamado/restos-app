@@ -773,7 +773,6 @@
   "productsNotSaved": "NO guardados",
   "upgradePlanForMore": "Actualiza tu plan para guardar más productos.",
   "currentProducts": "Productos actuales",
-  "continueWithGoogle": "Continuar con Google",
   "orWithEmail": "o con email",
   "googleAuthError": "Error durante el inicio de sesión con Google",
   "tryDemoButton": "Probar Modo Demo",
@@ -905,5 +904,35 @@
     "ctaTitle": "¿Listo para ahorrar tiempo y dinero?",
     "ctaSubtitle": "Prueba RESTOS hoy. Sin compromiso.",
     "tryDemoFree": "Prueba la demo gratuita"
+  },
+  "sampleInvoice": {
+    "tryCta": "Prueba con una factura de ejemplo",
+    "badge": "Ejemplo",
+    "banner": "Vista previa de factura de ejemplo — no se guarda en tus datos y no consume un escaneo",
+    "scanModalTitle": "Escanear una factura",
+    "scanModalHint": "¿No tienes una factura a mano? Prueba la vista de ejemplo: es solo una demostración.",
+    "scanningTitle": "Analizando la factura de ejemplo...",
+    "scanningHint": "Te mostramos cómo RESTOS extrae productos, precios y subidas.",
+    "previewTitle": "Resultado de la extracción",
+    "supplierName": "Distribución Alimentaria Rossi S.L.",
+    "invoiceDate": "Fecha de factura",
+    "impactTitle": "{count} subidas de precio detectadas",
+    "impactBody": "Respecto a la factura anterior, estas subidas te cuestan unos {amount} extra en este pedido.",
+    "vsPrevious": "respecto a la factura anterior",
+    "total": "Total de la factura",
+    "scanRealCta": "Escanea ahora tu factura real",
+    "products": {
+      "mozzarella": "Mozzarella Fior di Latte",
+      "oliveOil": "Aceite de Oliva Virgen Extra",
+      "sanMarzano": "Tomate Pelado San Marzano",
+      "pizzaFlour": "Harina Tipo 00 para Pizza",
+      "prosciutto": "Jamón Prosciutto Crudo"
+    },
+    "units": {
+      "kg": "kg",
+      "liter": "L",
+      "tin": "latas",
+      "tinOne": "lata"
+    }
   }
 }

@@ -11,8 +11,10 @@ import { toast } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { PasswordStrengthIndicator } from '@/components/PasswordStrengthIndicator';
 import { validatePassword } from '@/utils/passwordValidation';
+import { useLanguage } from '@/lib/i18n';
 
 export default function ResetPassword() {
+  const { t } = useLanguage();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -71,11 +73,11 @@ export default function ResetPassword() {
             setIsValidSession(true);
           } else {
             console.log('❌ [RESET] No session found after timeout');
-            setError('Sessione di recupero non valida o scaduta. Richiedi un nuovo link di recupero.');
+            setError(t('recoverySessionInvalid'));
           }
         } catch (err) {
           console.error('❌ [RESET] Error checking session:', err);
-          setError('Errore nella verifica della sessione. Riprova.');
+          setError(t('sessionCheckError'));
         }
         setChecking(false);
       }, 10000);
@@ -97,18 +99,18 @@ export default function ResetPassword() {
             setIsValidSession(true);
           } else {
             console.log('❌ [RESET] No session found');
-            setError('Sessione di recupero non valida o scaduta. Richiedi un nuovo link di recupero.');
+            setError(t('recoverySessionInvalid'));
           }
         } catch (err) {
           console.error('❌ [RESET] Error checking session:', err);
-          setError('Errore nella verifica della sessione. Riprova.');
+          setError(t('sessionCheckError'));
         }
         setChecking(false);
       };
 
       checkExistingSession();
     }
-  }, []);
+  }, [t]);
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,16 +118,16 @@ export default function ResetPassword() {
 
     // Validate passwords match
     if (newPassword !== confirmPassword) {
-      setError('Le password non coincidono');
-      toast.error('Le password non coincidono');
+      setError(t('passwordsDontMatch'));
+      toast.error(t('passwordsDontMatch'));
       return;
     }
 
     // Validate password strength
     const validation = validatePassword(newPassword);
     if (!validation.isValid) {
-      setError('La password non soddisfa tutti i requisiti di sicurezza');
-      toast.error('La password non soddisfa tutti i requisiti di sicurezza');
+      setError(t('passwordNotMeetRequirements'));
+      toast.error(t('passwordNotMeetRequirements'));
       return;
     }
 
@@ -141,7 +143,7 @@ export default function ResetPassword() {
       }
 
       setSuccess(true);
-      toast.success('Password aggiornata con successo!');
+      toast.success(t('passwordUpdatedSuccess'));
 
       // Sign out after password reset so user logs in with new password
       await supabase.auth.signOut();
@@ -153,7 +155,7 @@ export default function ResetPassword() {
     } catch (error) {
       console.error('Password reset error:', error);
       const errorMessage =
-        error instanceof Error ? error.message : 'Errore durante il reset della password';
+        error instanceof Error ? error.message : t('passwordResetError');
       setError(errorMessage);
       toast.error(errorMessage);
     } finally {
@@ -170,7 +172,7 @@ export default function ResetPassword() {
             <div className="flex items-center justify-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
             </div>
-            <p className="text-center mt-4 text-gray-600">Verifica sessione in corso...</p>
+            <p className="text-center mt-4 text-gray-600">{t('checkingSession')}</p>
           </Card>
         </div>
         <Footer />
@@ -184,17 +186,17 @@ export default function ResetPassword() {
         <Card className="p-8 bg-white border-none shadow-xl max-w-md w-full">
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
-              Reimposta Password
+              {t('resetPasswordTitle')}
             </h1>
-            <p className="text-gray-600">Crea una nuova password sicura per il tuo account</p>
+            <p className="text-gray-600">{t('resetPasswordSubtitle')}</p>
           </div>
 
           {success ? (
             <Alert className="border-green-200 bg-green-50">
               <CheckCircle className="h-5 w-5 text-green-600" />
               <AlertDescription className="text-sm text-gray-700 ml-2">
-                <strong>Password aggiornata con successo!</strong>
-                <p className="mt-1">Verrai reindirizzato alla pagina di login tra pochi secondi...</p>
+                <strong>{t('passwordUpdatedSuccess')}</strong>
+                <p className="mt-1">{t('passwordUpdatedRedirect')}</p>
               </AlertDescription>
             </Alert>
           ) : error && !isValidSession ? (
@@ -207,7 +209,7 @@ export default function ResetPassword() {
                 onClick={() => navigate('/login')}
                 className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
               >
-                Torna al Login
+                {t('backToLogin')}
               </Button>
             </div>
           ) : (
@@ -222,14 +224,14 @@ export default function ResetPassword() {
               {/* New Password Field */}
               <div className="space-y-2">
                 <Label htmlFor="new-password" className="text-gray-700 font-medium">
-                  Nuova Password
+                  {t('newPassword')}
                 </Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input
                     id="new-password"
                     type="password"
-                    placeholder="••••••••"
+                    placeholder={t('passwordPlaceholder')}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
@@ -245,14 +247,14 @@ export default function ResetPassword() {
               {/* Confirm Password Field */}
               <div className="space-y-2">
                 <Label htmlFor="confirm-password" className="text-gray-700 font-medium">
-                  Conferma Password
+                  {t('confirmPassword')}
                 </Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                   <Input
                     id="confirm-password"
                     type="password"
-                    placeholder="••••••••"
+                    placeholder={t('confirmPasswordPlaceholder')}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
@@ -262,7 +264,7 @@ export default function ResetPassword() {
                 {confirmPassword && newPassword !== confirmPassword && (
                   <p className="text-sm text-red-600 flex items-center gap-1">
                     <X className="h-4 w-4" />
-                    Le password non coincidono
+                    {t('passwordsDontMatch')}
                   </p>
                 )}
               </div>
@@ -276,12 +278,12 @@ export default function ResetPassword() {
                 {loading ? (
                   <div className="flex items-center gap-2">
                     <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                    <span>Aggiornamento...</span>
+                    <span>{t('updatingPassword')}</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2">
                     <Lock className="h-5 w-5" />
-                    <span>Reimposta Password</span>
+                    <span>{t('resetPasswordTitle')}</span>
                   </div>
                 )}
               </Button>
@@ -294,7 +296,7 @@ export default function ResetPassword() {
                   className="text-sm text-purple-600 hover:text-purple-700 hover:underline font-medium"
                   disabled={loading}
                 >
-                  Torna al Login
+                  {t('backToLogin')}
                 </button>
               </div>
             </form>

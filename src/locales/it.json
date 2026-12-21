@@ -942,5 +942,23 @@
       "tin": "lattine",
       "tinOne": "lattina"
     }
+  },
+  "postScan": {
+    "resultTitle": "Risultato scansione fattura",
+    "savedHint": "La fattura è stata salvata. Controlla qui sotto le variazioni di prezzo.",
+    "increasesDetected": "{count} aumenti di prezzo rilevati",
+    "increasesDetectedOne": "1 aumento di prezzo rilevato",
+    "increasesCost": "Questi aumenti ti costano +{amount} su questa fattura",
+    "baselineTitle": "Prezzi di riferimento salvati",
+    "baselineBody": "Prezzi di riferimento salvati — alla prossima fattura ti avviseremo automaticamente se un fornitore alza i prezzi.",
+    "stableTitle": "Nessun aumento di prezzo",
+    "stableBody": "Buone notizie — nessun aumento di prezzo rilevato rispetto alle fatture precedenti.",
+    "savingsBody": "Alcuni prezzi sono scesi: hai risparmiato circa {amount} su questa fattura.",
+    "upgradeCta": "Individua ogni rincaro dei fornitori per tutto il mese — Passa a Pro (9,99 €/mese)",
+    "upgradeCtaLowScans": "Ti restano poche scansioni — Passa a Pro (9,99 €/mese)",
+    "upgradeButton": "Passa a Pro",
+    "itemsTitle": "Articoli estratti",
+    "qty": "Qtà {quantity}",
+    "total": "Totale fattura"
   }
 }

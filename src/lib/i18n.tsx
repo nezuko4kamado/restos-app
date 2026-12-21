@@ -418,11 +418,15 @@ function getNestedValue(obj: TranslationObject, path: string, params?: Record<st
   }
   
   if (typeof current === 'string') {
-    // Replace parameters in the format {paramName}
+    // Support both {paramName} (project default) and {{paramName}} (subscription strings)
     if (params) {
-      return current.replace(/\{(\w+)\}/g, (match, paramName) => {
-        return params[paramName]?.toString() || match;
-      });
+      return current
+        .replace(/\{\{(\w+)\}\}/g, (match, paramName) => {
+          return params[paramName]?.toString() || match;
+        })
+        .replace(/\{(\w+)\}/g, (match, paramName) => {
+          return params[paramName]?.toString() || match;
+        });
     }
     return current;
   }

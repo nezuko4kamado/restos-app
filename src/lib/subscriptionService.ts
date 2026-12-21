@@ -13,11 +13,20 @@ export interface SubscriptionLimits {
 }
 
 export const PLAN_LIMITS = {
-  free: { invoices: 10, scans: 10, products: 20 },
-  basic: { invoices: 20, scans: 20, products: 40 },
-  pro: { invoices: 50, scans: 50, products: 100 },
+  free: { invoices: 10, scans: 10, products: 150 },
+  basic: { invoices: 20, scans: 20, products: 300 },
+  pro: { invoices: 50, scans: 50, products: 800 },
   premium: { invoices: -1, scans: -1, products: -1 } // -1 = unlimited
 };
+
+export function getLimitsForPlan(planType?: string | null) {
+  const plan = (planType || 'free').toLowerCase();
+  if (plan === 'paid') return PLAN_LIMITS.premium;
+  if (Object.prototype.hasOwnProperty.call(PLAN_LIMITS, plan)) {
+    return PLAN_LIMITS[plan as keyof typeof PLAN_LIMITS];
+  }
+  return PLAN_LIMITS.free;
+}
 
 export class SubscriptionService {
   /**
@@ -42,7 +51,14 @@ export class SubscriptionService {
         return null;
       }
 
-      return data as SubscriptionLimits;
+      const limits = data as SubscriptionLimits;
+      const expected = getLimitsForPlan(limits.subscription_type);
+      return {
+        ...limits,
+        invoices_limit: expected.invoices,
+        scans_limit: expected.scans,
+        products_limit: expected.products,
+      };
     } catch (error) {
       console.error('❌ Exception in getSubscriptionLimits:', error);
       return null;
@@ -71,7 +87,8 @@ export class SubscriptionService {
       };
     }
 
-    const { invoices_this_month, invoices_limit } = limits;
+    const invoices_limit = getLimitsForPlan(limits.subscription_type).invoices;
+    const { invoices_this_month } = limits;
     
     // Premium = unlimited
     if (invoices_limit === -1) {

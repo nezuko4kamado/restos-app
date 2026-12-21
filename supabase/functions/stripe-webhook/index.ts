@@ -9,9 +9,9 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
 const cryptoProvider = Stripe.createSubtleCryptoProvider()
 
 // ✅ Centralized plan limits configuration
-// Free: 20 products, 10 invoices, 10 scans (total)
-// Basic (€4.99/mo): 40 products, 20 invoices, 20 scans/month
-// Pro (€9.99/mo): 100 products, 50 invoices, 50 scans/month
+// Free: 150 products, 10 invoices, 10 scans (total)
+// Basic (€4.99/mo): 300 products, 20 invoices, 20 scans/month
+// Pro (€9.99/mo): 800 products, 50 invoices, 50 scans/month
 // Premium (€14.99/mo): unlimited
 function getPlanLimits(planType: string): { products_limit: number; invoices_limit: number; scans_limit: number } {
   const plan = (planType || 'free').toLowerCase()
@@ -19,12 +19,12 @@ function getPlanLimits(planType: string): { products_limit: number; invoices_lim
     case 'premium':
       return { products_limit: -1, invoices_limit: -1, scans_limit: -1 } // unlimited
     case 'pro':
-      return { products_limit: 100, invoices_limit: 50, scans_limit: 50 }
+      return { products_limit: 800, invoices_limit: 50, scans_limit: 50 }
     case 'basic':
-      return { products_limit: 40, invoices_limit: 20, scans_limit: 20 }
+      return { products_limit: 300, invoices_limit: 20, scans_limit: 20 }
     case 'free':
     default:
-      return { products_limit: 20, invoices_limit: 10, scans_limit: 10 }
+      return { products_limit: 150, invoices_limit: 10, scans_limit: 10 }
   }
 }
 

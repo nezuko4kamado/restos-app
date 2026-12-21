@@ -30,12 +30,12 @@ function getPlanLimits(planType: string): { products_limit: number; invoices_lim
     case 'premium':
       return { products_limit: -1, invoices_limit: -1, scans_limit: -1 }
     case 'pro':
-      return { products_limit: 100, invoices_limit: 50, scans_limit: 50 }
+      return { products_limit: 800, invoices_limit: 50, scans_limit: 50 }
     case 'basic':
-      return { products_limit: 40, invoices_limit: 20, scans_limit: 20 }
+      return { products_limit: 300, invoices_limit: 20, scans_limit: 20 }
     case 'free':
     default:
-      return { products_limit: 20, invoices_limit: 10, scans_limit: 10 }
+      return { products_limit: 150, invoices_limit: 10, scans_limit: 10 }
   }
 }
 

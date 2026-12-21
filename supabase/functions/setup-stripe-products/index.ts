@@ -25,20 +25,20 @@ serve(async (req) => {
       {
         name: 'BASIC',
         price: 499, // €4.99 in cents
-        description: '40 products, 20 invoices/month, 20 scans/month',
-        features: ['40 Products', '20 Invoices per month', '20 Scans per month'],
+        description: '300 products, 20 invoices/month, 20 scans/month',
+        features: ['300 Products', '20 Invoices per month', '20 Scans per month'],
       },
       {
         name: 'PRO',
         price: 999, // €9.99 in cents
-        description: '100 products, 50 invoices/month, 50 scans/month',
-        features: ['100 Products', '50 Invoices per month', '50 Scans per month'],
+        description: '800 products, 50 invoices/month, 50 scans/month',
+        features: ['800 Products', '50 Invoices per month', '50 Scans per month'],
       },
       {
         name: 'PREMIUM',
         price: 1499, // €14.99 in cents
         description: 'Unlimited products, invoices and scans',
-        features: ['Unlimited Products', 'Unlimited Invoices', 'Unlimited Scans', 'Priority Support'],
+        features: ['Unlimited Products', 'Unlimited Invoices', 'Unlimited Scans', 'Dedicated Support'],
       },
     ];
 

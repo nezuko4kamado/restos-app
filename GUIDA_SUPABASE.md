@@ -247,9 +247,9 @@ Valori attesi:
 
 | Piano | products_limit | invoices_limit | scans_limit |
 |---|---|---|---|
-| free | 20 | 10 | 10 |
-| basic (€4,99) | 40 | 20 | 20 |
-| pro (€9,99) | 100 | 50 | 50 |
+| free | 150 | 10 | 10 |
+| basic (€4,99) | 300 | 20 | 20 |
+| pro (€9,99) | 800 | 50 | 50 |
 | premium (€14,99) | -1 | -1 | -1 |
 
 ---

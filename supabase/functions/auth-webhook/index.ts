@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
           subscription_type: 'free',
           status: 'active',
           scans_limit: 10,
-          products_limit: 20,
+          products_limit: 150,
           invoices_limit: 10,
           scans_used: 0,
           products_saved: 0,

@@ -43,7 +43,7 @@ async function ensureSubscriptionRecord(userId: string): Promise<void> {
       current_period_start: now.toISOString(),
       current_period_end: endOfMonth.toISOString(),
       scans_limit: 10,
-      products_limit: 20,
+      products_limit: 150,
       invoices_limit: 10,
       scans_used: 0,
       products_saved: 0,

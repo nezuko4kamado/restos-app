@@ -783,7 +783,6 @@
   "productsNotSaved": "NON salvati",
   "upgradePlanForMore": "Aggiorna il tuo piano per salvare più prodotti.",
   "currentProducts": "Prodotti attuali",
-  "continueWithGoogle": "Continua con Google",
   "orWithEmail": "oppure con email",
   "googleAuthError": "Errore durante l'accesso con Google",
   "tryDemoButton": "Prova la Modalità Demo",
@@ -913,5 +912,35 @@
     "ctaTitle": "Pronto a risparmiare tempo e soldi?",
     "ctaSubtitle": "Prova RESTOS oggi. Nessun impegno.",
     "tryDemoFree": "Prova la Demo gratuita"
+  },
+  "sampleInvoice": {
+    "tryCta": "Prova con una fattura di esempio",
+    "badge": "Esempio",
+    "banner": "Anteprima fattura di esempio — non viene salvata nei tuoi dati e non usa una scansione",
+    "scanModalTitle": "Scansiona una fattura",
+    "scanModalHint": "Non hai una fattura sotto mano? Prova l'anteprima di esempio: è solo una dimostrazione.",
+    "scanningTitle": "Analisi della fattura di esempio...",
+    "scanningHint": "Stiamo mostrando come RESTOS estrae prodotti, prezzi e aumenti.",
+    "previewTitle": "Risultato estrazione fattura",
+    "supplierName": "Distribuzione Alimentare Rossi S.r.l.",
+    "invoiceDate": "Data fattura",
+    "impactTitle": "{count} aumenti di prezzo rilevati",
+    "impactBody": "Rispetto alla fattura precedente, questi rincari ti costano circa {amount} in più su questo ordine.",
+    "vsPrevious": "rispetto alla fattura precedente",
+    "total": "Totale fattura",
+    "scanRealCta": "Scansiona ora la tua fattura reale",
+    "products": {
+      "mozzarella": "Mozzarella Fior di Latte",
+      "oliveOil": "Olio Extravergine di Oliva",
+      "sanMarzano": "Pomodori Pelati San Marzano",
+      "pizzaFlour": "Farina Tipo 00 per Pizza",
+      "prosciutto": "Prosciutto Crudo"
+    },
+    "units": {
+      "kg": "kg",
+      "liter": "L",
+      "tin": "lattine",
+      "tinOne": "lattina"
+    }
   }
 }

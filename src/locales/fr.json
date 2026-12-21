@@ -770,7 +770,6 @@
   "productsNotSaved": "NON enregistrés",
   "upgradePlanForMore": "Mettez à niveau votre plan pour enregistrer plus de produits.",
   "currentProducts": "Produits actuels",
-  "continueWithGoogle": "Continuer avec Google",
   "orWithEmail": "ou avec email",
   "googleAuthError": "Erreur lors de la connexion avec Google",
   "tryDemoButton": "Essayer le Mode Démo",
@@ -900,5 +899,35 @@
     "ctaTitle": "Prêt à économiser du temps et de l'argent ?",
     "ctaSubtitle": "Essayez RESTOS aujourd'hui. Sans engagement.",
     "tryDemoFree": "Essayer la démo gratuite"
+  },
+  "sampleInvoice": {
+    "tryCta": "Essayer avec une facture d'exemple",
+    "badge": "Exemple",
+    "banner": "Aperçu de facture d'exemple — non enregistré dans vos données et n'utilise pas de scan",
+    "scanModalTitle": "Scanner une facture",
+    "scanModalHint": "Pas de facture sous la main ? Essayez l'aperçu d'exemple : c'est uniquement une démonstration.",
+    "scanningTitle": "Analyse de la facture d'exemple...",
+    "scanningHint": "Voici comment RESTOS extrait les produits, les prix et les hausses.",
+    "previewTitle": "Résultat de l'extraction",
+    "supplierName": "Distribution Alimentaire Rossi SARL",
+    "invoiceDate": "Date de facture",
+    "impactTitle": "{count} hausses de prix détectées",
+    "impactBody": "Par rapport à la facture précédente, ces hausses vous coûtent environ {amount} de plus sur cette commande.",
+    "vsPrevious": "par rapport à la facture précédente",
+    "total": "Total de la facture",
+    "scanRealCta": "Scannez maintenant votre vraie facture",
+    "products": {
+      "mozzarella": "Mozzarella Fior di Latte",
+      "oliveOil": "Huile d'Olive Extra Vierge",
+      "sanMarzano": "Tomates Pelées San Marzano",
+      "pizzaFlour": "Farine Type 00 pour Pizza",
+      "prosciutto": "Jambon Prosciutto Crudo"
+    },
+    "units": {
+      "kg": "kg",
+      "liter": "L",
+      "tin": "boîtes",
+      "tinOne": "boîte"
+    }
   }
 }

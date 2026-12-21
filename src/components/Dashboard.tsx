@@ -1,11 +1,12 @@
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Package, Users, ShoppingCart, Bell, TrendingUp, TrendingDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Package, Users, ShoppingCart, Bell, TrendingUp, ArrowUp, ArrowDown, Scan } from 'lucide-react';
 import type { Product, Supplier, Order, Invoice, Settings } from '@/types';
 import type { PriceAlert } from '@/lib/priceAlertService';
 import { useLanguage } from '@/lib/i18n';
 import { toast } from 'sonner';
 import { formatPrice } from '@/lib/currency';
+import { ScanInvoiceButton } from '@/components/InvoiceScanFlow';
 
 interface DashboardProps {
   products: Product[];
@@ -17,11 +18,13 @@ interface DashboardProps {
   settings: Settings;
   onSectionChange?: (section: string) => void;
   onClearAlerts?: () => void;
+  onScanInvoice?: () => void;
 }
 
-export default function Dashboard({ products, suppliers, orders, priceAlerts, priceAlertsCount = 0, settings, onSectionChange, onClearAlerts }: DashboardProps) {
+export default function Dashboard({ products, suppliers, orders, invoices, priceAlerts, priceAlertsCount = 0, settings, onSectionChange, onClearAlerts, onScanInvoice }: DashboardProps) {
   const { t } = useLanguage();
   const currency = settings.defaultCurrency || 'EUR';
+  const isEmptyCatalog = products.length === 0 && invoices.length === 0;
   
   // Calculate totals with null/undefined checks
   const totalProductsValue = products.reduce((sum, p) => sum + (p.price || 0), 0);
@@ -90,6 +93,38 @@ export default function Dashboard({ products, suppliers, orders, priceAlerts, pr
 
   return (
     <div className="space-y-6">
+      {isEmptyCatalog ? (
+        <Card className="overflow-hidden border-2 border-purple-200 dark:border-purple-800 shadow-xl bg-gradient-to-br from-purple-50 via-fuchsia-50 to-pink-50 dark:from-purple-950/40 dark:via-fuchsia-950/30 dark:to-pink-950/40">
+          <div className="p-5 sm:p-7 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center flex-shrink-0 shadow-lg">
+                <Scan className="h-6 w-6 text-white" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-xl sm:text-2xl font-extrabold leading-tight bg-gradient-to-r from-purple-700 via-fuchsia-700 to-pink-700 bg-clip-text text-transparent">{t('scanInvoiceTitle')}</h2>
+                <p className="text-sm sm:text-base text-gray-700 dark:text-slate-300 mt-1">{t('scanInvoiceHowItWorks')}</p>
+              </div>
+            </div>
+            <ScanInvoiceButton
+              label={t('scanYourFirstInvoice')}
+              onClick={() => onScanInvoice?.()}
+              fullWidth
+            />
+          </div>
+        </Card>
+      ) : (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-gray-800 dark:text-slate-100">{t('dashboard')}</h2>
+            <p className="text-sm text-gray-500 dark:text-slate-400">{t('scanInvoiceHowItWorks')}</p>
+          </div>
+          <ScanInvoiceButton
+            label={t('scanInvoice')}
+            onClick={() => onScanInvoice?.()}
+          />
+        </div>
+      )}
+
       {/* Stats Grid - EXTRA SMALL on mobile, normal on desktop */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {/* Prodotti Card - BLUE - CLICKABLE */}

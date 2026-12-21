@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import Dashboard from '@/components/Dashboard';
 import ProductsSectionEnhanced from '@/components/ProductsSectionEnhanced';
+import InvoiceScanFlow, { type InvoiceScanFlowHandle } from '@/components/InvoiceScanFlow';
 import SuppliersSection from '@/components/SuppliersSection';
 import OrdersSectionEnhanced from '@/components/OrdersSectionEnhanced';
 import { SettingsSection } from '@/components/SettingsSection';
@@ -85,6 +86,8 @@ export default function Index() {
   });
   const [showClearDataDialog, setShowClearDataDialog] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
+  const invoiceScanRef = useRef<InvoiceScanFlowHandle>(null);
+  const [invoicesRefreshKey, setInvoicesRefreshKey] = useState(0);
   
   // CRITICAL FIX: Add flag to prevent auto-save during initial load
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -697,6 +700,35 @@ export default function Index() {
     setPendingInvoice(null);
   };
 
+  const handleScanInvoice = () => {
+    if (isDemoMode) {
+      toast.info(t('demoActionBlocked'), {
+        description: t('demoRegisterPrompt'),
+        duration: 4000,
+      });
+      return;
+    }
+    invoiceScanRef.current?.openPicker();
+  };
+
+  const handleScanComplete = async () => {
+    if (isDemoMode) return;
+    try {
+      const [loadedProducts, loadedSuppliers, loadedInvoices] = await Promise.all([
+        getProducts(),
+        getSuppliers(),
+        getInvoices(),
+      ]);
+      setProducts(loadedProducts);
+      setSuppliers(loadedSuppliers);
+      setInvoices(loadedInvoices);
+      setInvoicesRefreshKey(prev => prev + 1);
+      await calculateAllPriceAlertsRef.current(loadedProducts, loadedSuppliers);
+    } catch (error) {
+      console.error('❌ [INDEX] Error refreshing data after invoice scan:', error);
+    }
+  };
+
   const handleSettingsUpdate = async (updatedSettings: Settings) => {
     if (isDemoMode) {
       // Allow local settings changes in demo mode (e.g. language) but don't persist
@@ -1194,6 +1226,7 @@ export default function Index() {
               settings={settings}
               onSectionChange={handleSectionChange}
               onClearAlerts={handleClearAlerts}
+              onScanInvoice={handleScanInvoice}
             />
           )}
 
@@ -1207,6 +1240,7 @@ export default function Index() {
                 settings={settings}
                 onSaveInvoiceRequest={handleSaveInvoiceRequest}
                 onNavigateToComparison={handleNavigateToComparison}
+                onScanInvoice={handleScanInvoice}
               />
             </ErrorBoundary>
           )}
@@ -1242,6 +1276,8 @@ export default function Index() {
             <InvoicesSection 
               settings={settings}
               onInvoicesChanged={handleInvoicesChanged}
+              onScanInvoice={handleScanInvoice}
+              refreshKey={invoicesRefreshKey}
             />
           )}
 
@@ -1268,6 +1304,17 @@ export default function Index() {
           )}
         </div>
       </div>
+
+      <InvoiceScanFlow
+        ref={invoiceScanRef}
+        products={products}
+        setProducts={setProducts}
+        suppliers={suppliers}
+        setSuppliers={setSuppliers}
+        settings={settings}
+        onSaveInvoiceRequest={handleSaveInvoiceRequest}
+        onScanComplete={handleScanComplete}
+      />
 
       {/* Footer */}
       <Footer />

@@ -10,6 +10,7 @@ import { extractDataFromImage } from '@/lib/ocrService';
 import { extractDataFromPDF } from '@/lib/pdfService';
 import { OCRResult, Product, Supplier, OrderItem } from '@/types';
 import { useLanguage } from '@/lib/i18n';
+import { OcrErrorDialog } from '@/components/OcrErrorDialog';
 
 interface OCRUploadDialogProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ export default function OCRUploadDialog({
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [processingStatus, setProcessingStatus] = useState<string>('');
+  const [ocrErrorOpen, setOcrErrorOpen] = useState(false);
 
   const getTitle = () => {
     switch (type) {
@@ -150,11 +152,11 @@ export default function OCRUploadDialog({
         onClose();
       } else {
         console.error('❌ No data extracted from any file');
-        toast.error(t('error'));
+        setOcrErrorOpen(true);
       }
     } catch (error) {
       console.error('❌ Error during processing:', error);
-      toast.error(error instanceof Error ? error.message : t('error'));
+      setOcrErrorOpen(true);
     } finally {
       setIsProcessing(false);
       setPreviewImage(null);
@@ -164,6 +166,15 @@ export default function OCRUploadDialog({
   };
 
   return (
+    <>
+    <OcrErrorDialog
+      open={ocrErrorOpen}
+      onOpenChange={setOcrErrorOpen}
+      onRetry={() => {
+        setOcrErrorOpen(false);
+        document.getElementById('ocr-upload')?.click();
+      }}
+    />
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
@@ -248,5 +259,6 @@ export default function OCRUploadDialog({
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

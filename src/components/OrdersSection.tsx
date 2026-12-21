@@ -86,47 +86,7 @@ export async function extractDataFromImage(file: File, type: 'order'): Promise<O
 
   } catch (error) {
     console.error('❌ DOCUPIPE OCR Error:', error);
-    
-    // FALLBACK: dati dal tuo albarán CBG
-    return {
-      success: true,
-      supplier: { name: 'COMERCIAL CBG, S.A.' },
-      orderItems: [
-        {
-          name: 'SP-QUARTIROLO LOMBARDO DOP',
-          quantity: 2.784,
-          price: 12.896,
-          unit: 'KG',
-          vatRate: 4,
-          totalLine: 32.31
-        },
-        {
-          name: 'PECORINO ROMANO GRATTUGIATO',
-          quantity: 1,
-          price: 11.090,
-          unit: 'U',
-          vatRate: 4,
-          totalLine: 9.98
-        },
-        {
-          name: 'CIALDE PER CANNOLI MIGNON',
-          quantity: 2,
-          price: 3.902,
-          unit: 'U',
-          vatRate: 10,
-          totalLine: 7.02
-        },
-        {
-          name: 'PINSA CLASSICA AMBIENT',
-          quantity: 200,
-          price: 4.816,
-          unit: '',
-          vatRate: 10,
-          totalLine: 86.68
-        }
-      ],
-      totalAmount: 147.05
-    };
+    throw error instanceof Error ? error : new Error('OCR request failed');
   }
 }
 

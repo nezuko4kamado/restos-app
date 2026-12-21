@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ArrowLeft, Package, FileText, Upload, Calendar, TrendingUp, BarChart3, ZoomIn, ArrowUp, ArrowDown, Tag, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { extractDataFromImage } from '@/lib/ocrService';
+import { OcrErrorDialog } from '@/components/OcrErrorDialog';
 
 // Safe toFixed helper - handles undefined, null, NaN
 const safeToFixed = (value: number | undefined | null, decimals: number = 2): string => {
@@ -35,6 +36,7 @@ export default function SupplierDetail({
 }: SupplierDetailProps) {
   const { t, language } = useLanguage();
   const [isUploading, setIsUploading] = useState(false);
+  const [ocrErrorOpen, setOcrErrorOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
 
@@ -169,39 +171,50 @@ export default function SupplierDetail({
 
     setIsUploading(true);
     try {
-      // Convert image to base64 for storage
-      const reader = new FileReader();
-      reader.onload = async (event) => {
-        const imageUrl = event.target?.result as string;
+      const imageUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => resolve(event.target?.result as string);
+        reader.onerror = () => reject(new Error('Failed to read invoice image'));
+        reader.readAsDataURL(file);
+      });
 
-        // Extract invoice data using OCR
-        const result = await extractDataFromImage(file, 'invoice');
-        
-        if (!result.invoice?.date) {
-          toast.error(t('invoiceProcessingError'));
-          setIsUploading(false);
-          return;
-        }
+      const result = await extractDataFromImage(file, 'invoice');
 
-        const newInvoice: Invoice = {
-          id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          supplierId: supplier.id,
-          date: result.invoice.date,
-          imageUrl: imageUrl,
-          amount: result.invoice.amount,
-          items: result.invoice.items,
-        };
+      if (!result.success || !result.data?.products?.length) {
+        setOcrErrorOpen(true);
+        return;
+      }
 
-        onAddInvoice(newInvoice);
-        
-        const invoiceDate = new Date(result.invoice.date);
-        toast.success(`${t('invoiceAdded')}: ${invoiceDate.toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}`);
+      const invoiceDateValue = result.data.invoice?.date ? String(result.data.invoice.date) : '';
+      if (!invoiceDateValue) {
+        toast.error(t('invoiceProcessingError'));
+        return;
+      }
+
+      const newInvoice: Invoice = {
+        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        supplierId: supplier.id,
+        date: invoiceDateValue,
+        imageUrl: imageUrl,
+        amount: Number(result.data.invoice?.total_amount) || 0,
+        items: result.data.products.map((item) => ({
+          product_id: '',
+          quantity: Number(item.quantity) || 0,
+          price: Number(item.discounted_price || item.unit_price || 0),
+          custom_product_name: String(item.name || ''),
+        })),
       };
-      reader.readAsDataURL(file);
+
+      onAddInvoice(newInvoice);
+
+      const invoiceDate = new Date(invoiceDateValue);
+      toast.success(`${t('invoiceAdded')}: ${invoiceDate.toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('error'));
+      console.error('❌ [SUPPLIER DETAIL] OCR failed:', error);
+      setOcrErrorOpen(true);
     } finally {
       setIsUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -216,6 +229,14 @@ export default function SupplierDetail({
 
   return (
     <div className="space-y-6">
+      <OcrErrorDialog
+        open={ocrErrorOpen}
+        onOpenChange={setOcrErrorOpen}
+        onRetry={() => {
+          setOcrErrorOpen(false);
+          document.getElementById('supplier-invoice-upload')?.click();
+        }}
+      />
       {/* Header */}
       <div className="flex items-center gap-4">
         <Button variant="ghost" size="icon" onClick={onBack}>
@@ -381,6 +402,7 @@ export default function SupplierDetail({
             ].join(' ')}
           >
             <input
+              id="supplier-invoice-upload"
               type="file"
               accept="image/*"
               multiple

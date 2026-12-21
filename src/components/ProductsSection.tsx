@@ -11,6 +11,7 @@ import { Upload, Plus, Trash2, Edit, Search, X, Check, Info, Download, FileSprea
 import { toast } from 'sonner';
 import type { Product, Supplier, Settings } from '@/types';
 import { extractDataFromImage, extractInvoiceData, type InvoiceDataExtracted } from '@/lib/ocrService';
+import { OcrErrorDialog } from '@/components/OcrErrorDialog';
 import { getVATRate, calculatePriceWithVAT } from '@/lib/vatUtils';
 import { getVATRateForProduct } from '@/lib/vatRates';
 import { useLanguage } from '@/lib/i18n';
@@ -51,6 +52,7 @@ export default function ProductsSection({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [isProcessingUpload, setIsProcessingUpload] = useState(false);
+  const [ocrErrorOpen, setOcrErrorOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingProduct, setEditingProduct] = useState<Partial<Product>>({});
   const [newProduct, setNewProduct] = useState<Partial<Product>>({
@@ -267,7 +269,7 @@ export default function ProductsSection({
       console.log(`📦 Total products extracted from ${files.length} page(s): ${allExtractedProducts.length}`);
 
       if (allExtractedProducts.length === 0) {
-        toast.error(t('noProductsFoundInInvoice') || 'No products found in invoice');
+        setOcrErrorOpen(true);
         return;
       }
 
@@ -431,11 +433,7 @@ export default function ProductsSection({
       }
     } catch (error) {
       console.error('Upload error:', error);
-      const errorMsg = t('errorUploadingInvoice') || 'Error uploading invoice';
-      const verifyMsg = t('verifyImageClear') || 'Verify that the image is clear and readable';
-      toast.error(
-        error instanceof Error ? error.message : `${errorMsg}. ${verifyMsg}`
-      );
+      setOcrErrorOpen(true);
     } finally {
       setUploading(false);
       setIsProcessingUpload(false);
@@ -468,6 +466,14 @@ export default function ProductsSection({
 
   return (
     <div className="space-y-6">
+      <OcrErrorDialog
+        open={ocrErrorOpen}
+        onOpenChange={setOcrErrorOpen}
+        onRetry={() => {
+          setOcrErrorOpen(false);
+          document.getElementById('products-invoice-upload')?.click();
+        }}
+      />
       {/* OCR Processing Dialog */}
       {uploading && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -532,6 +538,7 @@ export default function ProductsSection({
                   <Upload className="h-4 w-4 mr-2" />
                   {t('uploadInvoice') || 'Upload Invoice'}
                   <input
+                    id="products-invoice-upload"
                     type="file"
                     accept="image/*"
                     multiple

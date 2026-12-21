@@ -4,12 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Scan } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Product, Supplier, Settings } from '@/types';
-import { extractDataFromImage, type InvoiceDataExtracted } from '@/lib/ocrService';
+import { extractDataFromImage, isOcrError, type InvoiceDataExtracted } from '@/lib/ocrService';
 import { useLanguage } from '@/lib/i18n';
 import { addSupplier, batchAddProducts, batchUpdateProducts, updateSupplier, checkScanLimit, incrementScanCount } from '@/lib/storage';
 import { findSimilarSupplier } from '@/lib/supplierUtils';
 import { formatPrice } from '@/lib/currency';
 import { cn } from '@/lib/utils';
+import { OcrErrorDialog } from '@/components/OcrErrorDialog';
 
 interface ExtractedProduct {
   name: string;
@@ -89,6 +90,7 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
   const [totalPages, setTotalPages] = useState(0);
   const [processingSupplier, setProcessingSupplier] = useState('');
   const [processingProductCount, setProcessingProductCount] = useState(0);
+  const [ocrErrorOpen, setOcrErrorOpen] = useState(false);
 
   useImperativeHandle(ref, () => ({
     openPicker: () => {
@@ -180,6 +182,8 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
     setProcessingProductCount(0);
     setProcessingSupplier('');
 
+    let ocrCompleted = false;
+
     try {
       let invoiceData: (InvoiceDataExtracted & {
         total_amount?: number;
@@ -251,16 +255,14 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
           setProcessingProductCount(allExtractedProducts.length);
         }
 
-        if (!supplierId && result.data?.supplier?.name) {
+        if (!supplierName && result.data?.supplier?.name) {
           supplierName = String(result.data.supplier.name);
           setProcessingSupplier(supplierName);
-          // ✅ FIX: Extract ALL supplier contact fields separately with detailed logging
           supplierPhone = String(result.data.supplier.phone || '');
           supplierMobile = String(result.data.supplier.mobile || '');
           supplierEmail = String(result.data.supplier.email || '');
           supplierAddress = String(result.data.supplier.address || '');
-          
-          // ✅ IMPROVED LOGGING: Show actual values instead of [object Object]
+
           console.log('📞 [SUPPLIER CONTACT] ===== EXTRACTED SUPPLIER CONTACT INFO =====');
           console.log('📞 [SUPPLIER CONTACT] Name:', supplierName);
           console.log('📞 [SUPPLIER CONTACT] Phone:', supplierPhone || '(empty)');
@@ -268,96 +270,6 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
           console.log('📞 [SUPPLIER CONTACT] Email:', supplierEmail || '(empty)');
           console.log('📞 [SUPPLIER CONTACT] Address:', supplierAddress || '(empty)');
           console.log('📞 [SUPPLIER CONTACT] ==========================================');
-          
-          const similarSupplier = findSimilarSupplier(
-            String(result.data.supplier.name),
-            suppliers,
-            80,
-            result.data.supplier.email ? String(result.data.supplier.email) : undefined,
-            result.data.supplier.phone ? String(result.data.supplier.phone) : undefined
-          );
-          
-          if (similarSupplier) {
-            supplierId = similarSupplier.id;
-            
-            console.log('🔍 [SUPPLIER UPDATE] Existing supplier found:', similarSupplier.name);
-            console.log('🔍 [SUPPLIER UPDATE] Current supplier data:', {
-              phone: similarSupplier.phone || '(empty)',
-              mobile: similarSupplier.mobile || '(empty)',
-              email: similarSupplier.email || '(empty)',
-              address: similarSupplier.address || '(empty)'
-            });
-            
-            // ✅ UPDATE SUPPLIER: Update contact fields if they're missing
-            const needsUpdate = 
-              (!similarSupplier.phone && supplierPhone) || 
-              (!similarSupplier.mobile && supplierMobile) ||
-              (!similarSupplier.email && supplierEmail) ||
-              (!similarSupplier.address && supplierAddress);
-            
-            if (needsUpdate) {
-              console.log('📝 [SUPPLIER UPDATE] Updating supplier with missing contact info');
-              const supplierUpdates: Partial<Supplier> = {};
-              if (!similarSupplier.phone && supplierPhone) {
-                supplierUpdates.phone = supplierPhone;
-                console.log('  ➕ Adding phone:', supplierPhone);
-              }
-              if (!similarSupplier.mobile && supplierMobile) {
-                supplierUpdates.mobile = supplierMobile;
-                console.log('  ➕ Adding mobile:', supplierMobile);
-              }
-              if (!similarSupplier.email && supplierEmail) {
-                supplierUpdates.email = supplierEmail;
-                console.log('  ➕ Adding email:', supplierEmail);
-              }
-              if (!similarSupplier.address && supplierAddress) {
-                supplierUpdates.address = supplierAddress;
-                console.log('  ➕ Adding address:', supplierAddress);
-              }
-              
-              console.log('💾 [SUPPLIER UPDATE] Calling updateSupplier with:', supplierUpdates);
-              await updateSupplier(similarSupplier.id, supplierUpdates);
-              console.log('✅ [SUPPLIER UPDATE] Supplier updated in database');
-              
-              // Update local state
-              setSuppliers(suppliers.map(s => 
-                s.id === similarSupplier.id 
-                  ? { ...s, ...supplierUpdates } 
-                  : s
-              ));
-              console.log('✅ [SUPPLIER UPDATE] Local state updated');
-            } else {
-              console.log('ℹ️ [SUPPLIER UPDATE] No updates needed - all fields already populated');
-            }
-            
-            toast.info(`${t('supplierRecognized') || 'Supplier recognized'}: ${similarSupplier.name}`, { duration: 3000 });
-          } else {
-            // ✅ FIX: Pass ALL extracted contact fields when creating new supplier
-            const newSupplierData = {
-              name: String(result.data.supplier.name),
-              phone: supplierPhone,
-              mobile: supplierMobile,
-              email: supplierEmail,
-              address: supplierAddress,
-              products: [],
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            };
-            
-            console.log('➕ [NEW SUPPLIER] Creating new supplier with data:');
-            console.log('  Name:', newSupplierData.name);
-            console.log('  Phone:', newSupplierData.phone || '(empty)');
-            console.log('  Mobile:', newSupplierData.mobile || '(empty)');
-            console.log('  Email:', newSupplierData.email || '(empty)');
-            console.log('  Address:', newSupplierData.address || '(empty)');
-            
-            const newSupplier = await addSupplier(newSupplierData);
-            console.log('✅ [NEW SUPPLIER] Supplier created in database with ID:', newSupplier.id);
-            
-            setSuppliers([...suppliers, newSupplier]);
-            supplierId = newSupplier.id;
-            toast.success(`${t('supplierAdded') || 'Supplier added'}: ${result.data.supplier.name}`);
-          }
         }
 
         // ✅ CRITICAL FIX: Extract invoice data with FLAT structure (total_amount at root level)
@@ -412,8 +324,64 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
       );
 
       if (allExtractedProducts.length === 0) {
-        toast.error(t('noProductsFoundInInvoice') || 'No products found in invoice');
+        console.warn('⚠️ [UPLOAD] OCR returned no readable items — not saving invoice or consuming a scan');
+        setOcrErrorOpen(true);
         return;
+      }
+
+      ocrCompleted = true;
+
+      if (supplierName) {
+        const similarSupplier = findSimilarSupplier(
+          supplierName,
+          suppliers,
+          80,
+          supplierEmail || undefined,
+          supplierPhone || undefined
+        );
+
+        if (similarSupplier) {
+          supplierId = similarSupplier.id;
+
+          const needsUpdate =
+            (!similarSupplier.phone && supplierPhone) ||
+            (!similarSupplier.mobile && supplierMobile) ||
+            (!similarSupplier.email && supplierEmail) ||
+            (!similarSupplier.address && supplierAddress);
+
+          if (needsUpdate) {
+            const supplierUpdates: Partial<Supplier> = {};
+            if (!similarSupplier.phone && supplierPhone) supplierUpdates.phone = supplierPhone;
+            if (!similarSupplier.mobile && supplierMobile) supplierUpdates.mobile = supplierMobile;
+            if (!similarSupplier.email && supplierEmail) supplierUpdates.email = supplierEmail;
+            if (!similarSupplier.address && supplierAddress) supplierUpdates.address = supplierAddress;
+
+            await updateSupplier(similarSupplier.id, supplierUpdates);
+            setSuppliers(suppliers.map(s =>
+              s.id === similarSupplier.id
+                ? { ...s, ...supplierUpdates }
+                : s
+            ));
+          }
+
+          toast.info(`${t('supplierRecognized') || 'Supplier recognized'}: ${similarSupplier.name}`, { duration: 3000 });
+        } else {
+          const newSupplierData = {
+            name: supplierName,
+            phone: supplierPhone,
+            mobile: supplierMobile,
+            email: supplierEmail,
+            address: supplierAddress,
+            products: [],
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+
+          const newSupplier = await addSupplier(newSupplierData);
+          setSuppliers([...suppliers, newSupplier]);
+          supplierId = newSupplier.id;
+          toast.success(`${t('supplierAdded') || 'Supplier added'}: ${supplierName}`);
+        }
       }
 
       // OPTIMIZED: Batch database operations
@@ -784,11 +752,12 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
 
     } catch (error) {
       console.error('❌ [UPLOAD] Upload error:', error);
-      const errorMsg = t('errorUploadingInvoice') || 'Error uploading invoice';
-      const verifyMsg = t('verifyImageClear') || 'Verify that the image is clear and readable';
-      toast.error(
-        error instanceof Error ? error.message : `${errorMsg}. ${verifyMsg}`
-      );
+      if (!ocrCompleted || isOcrError(error)) {
+        setOcrErrorOpen(true);
+      } else {
+        const errorMsg = t('errorUploadingInvoice') || 'Error uploading invoice';
+        toast.error(error instanceof Error ? error.message : errorMsg);
+      }
     } finally {
       console.log('🔓 [UPLOAD] Releasing global lock: isProcessingUpload = false');
       // ✅ FIX: Release global lock using sessionStorage
@@ -914,6 +883,15 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
           </DialogContent>
         </Dialog>
       )}
+
+      <OcrErrorDialog
+        open={ocrErrorOpen}
+        onOpenChange={setOcrErrorOpen}
+        onRetry={() => {
+          setOcrErrorOpen(false);
+          fileInputRef.current?.click();
+        }}
+      />
 
     </>
   );

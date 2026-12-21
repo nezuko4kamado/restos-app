@@ -18,7 +18,7 @@ const PRICE_TO_PLAN: Record<string, string> = {
   'price_1TnOCYERHOOWoH8ZtjpcvBgZ': 'pro',
   'price_1TnOAxERHOOWoH8ZsINJgJUN': 'premium',
   // Legacy price IDs (kept for backward compatibility)
-  'price_1Sro9hERHOOWoH8ZAusBoEDS': 'basic',
+  'price_1Sro9hERHOOWoH8ZAusBoEDS': 'premium', // production Premium subscriber still on this legacy price
   'price_1SroFeERHOOWoH8ZzKxaihdT': 'pro',
   'price_1SroIRERHOOWoH8Zyi6tTBGy': 'premium',
 }

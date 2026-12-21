@@ -23,6 +23,7 @@ import {
   Link as LinkIcon,
   X
 } from 'lucide-react';
+import { ScanInvoiceButton } from '@/components/InvoiceScanFlow';
 import { InvoiceService, type Invoice as InvoiceType, type InvoiceFilters } from '@/lib/invoiceService';
 import { getProducts, getSuppliers, updateInvoice, type Product } from '@/lib/storage';
 import { toast } from 'sonner';
@@ -58,6 +59,8 @@ interface InvoiceProduct {
 interface InvoicesSectionProps {
   settings: Settings;
   onInvoicesChanged?: () => void;
+  onScanInvoice?: () => void;
+  refreshKey?: number;
 }
 
 /**
@@ -79,7 +82,7 @@ function normalizeInvoiceItem(raw: any): InvoiceProduct {
   return { name, quantity, unit_price, total, vat_rate };
 }
 
-export function InvoicesSection({ settings, onInvoicesChanged }: InvoicesSectionProps) {
+export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, refreshKey = 0 }: InvoicesSectionProps) {
   const { t } = useLanguage();
   const [invoices, setInvoices] = useState<InvoiceType[]>([]);
   const [stats, setStats] = useState({
@@ -126,7 +129,7 @@ export function InvoicesSection({ settings, onInvoicesChanged }: InvoicesSection
     loadData();
     // Supplier filtering now happens client-side on the canonical supplier key,
     // so changing it must not trigger another network round-trip.
-  }, [filterStatus, dateFrom, dateTo]);
+  }, [filterStatus, dateFrom, dateTo, refreshKey]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -558,6 +561,16 @@ export function InvoicesSection({ settings, onInvoicesChanged }: InvoicesSection
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100">{t('invoices')}</h2>
+        </div>
+        <ScanInvoiceButton
+          label={t('scanInvoice')}
+          onClick={() => onScanInvoice?.()}
+        />
+      </div>
+
       {/* Header Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-200">
@@ -747,12 +760,21 @@ export function InvoicesSection({ settings, onInvoicesChanged }: InvoicesSection
       <div className="space-y-3">
         {filteredInvoices.length === 0 ? (
           <Card>
-            <CardContent className="p-12 text-center">
+            <CardContent className="p-6 sm:p-12 text-center">
               <FileText className="h-12 w-12 text-slate-300 mx-auto mb-4" />
               <p className="text-slate-600">{t('invoicesSection.noInvoicesFound')}</p>
               <p className="text-sm text-slate-500 mt-2">
-                {t('invoicesSection.noInvoicesFoundDesc')}
+                {invoices.length === 0 ? t('scanInvoiceHowItWorks') : t('invoicesSection.noInvoicesFoundDesc')}
               </p>
+              {invoices.length === 0 && (
+                <div className="mt-5 w-full">
+                  <ScanInvoiceButton
+                    label={t('scanYourFirstInvoice')}
+                    onClick={() => onScanInvoice?.()}
+                    fullWidth
+                  />
+                </div>
+              )}
             </CardContent>
           </Card>
         ) : (

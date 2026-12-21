@@ -151,6 +151,10 @@ export interface Translations {
   uploadInvoice: string;
   takePhoto: string;
   selectPhoto: string;
+  scanInvoice: string;
+  scanYourFirstInvoice: string;
+  scanInvoiceTitle: string;
+  scanInvoiceHowItWorks: string;
   monthlyReport: string;
   uploadOrder: string;
   searchProducts: string;

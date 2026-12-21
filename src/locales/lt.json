@@ -1120,6 +1120,14 @@
   "noProductsFoundInInvoice": "Sąskaitoje faktūroje produktų nerasta",
   "errorUploadingInvoice": "Klaida įkeliant sąskaitą faktūrą",
   "verifyImageClear": "Patikrinkite, ar vaizdas aiškus ir įskaitomas",
+  "ocrError": {
+    "title": "Nepavyko nuskaityti šios sąskaitos faktūros",
+    "message": "Nuskaitymas nepavyko, todėl niekas nebuvo išsaugota. Galite bandyti dar kartą su aiškesne nuotrauka.",
+    "tip": "Padėkite sąskaitą faktūrą ant lygaus paviršiaus, naudokite gerą apšvietimą ir įsitikinkite, kad matosi visa sąskaita.",
+    "retry": "Bandyti dar kartą",
+    "tryAnotherPhoto": "Bandyti kitą nuotrauką",
+    "quotaSafe": "Šis nepavykęs nuskaitymas nesunaudojo jūsų plano nuskaitymo."
+  },
   "exportSuccess": "Eksportavimas sėkmingas",
   "exportError": "Eksportavimo klaida",
   "contactInfo": "Kontaktinė Informacija",

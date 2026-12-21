@@ -445,6 +445,14 @@
   "noProductsFoundInInvoice": "No products found in invoice",
   "errorUploadingInvoice": "Error uploading invoice",
   "verifyImageClear": "Verify that the image is clear and readable",
+  "ocrError": {
+    "title": "We couldn't read this invoice",
+    "message": "The scan didn't work, so nothing was saved. You can try again with a clearer photo.",
+    "tip": "Place the invoice on a flat surface, use good lighting, and make sure the whole invoice is visible.",
+    "retry": "Retry",
+    "tryAnotherPhoto": "Try another photo",
+    "quotaSafe": "This failed scan did not use a scan from your plan."
+  },
   "savedComparisons": "📊 Saved Comparisons",
   "refresh": "Refresh",
   "savedOn": "Saved on",

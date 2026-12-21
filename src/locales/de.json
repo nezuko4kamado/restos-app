@@ -731,6 +731,14 @@
   "noProductsFoundInInvoice": "Keine Produkte in der Rechnung gefunden",
   "errorUploadingInvoice": "Fehler beim Hochladen der Rechnung",
   "verifyImageClear": "Überprüfen Sie, ob das Bild klar und lesbar ist",
+  "ocrError": {
+    "title": "Wir konnten diese Rechnung nicht lesen",
+    "message": "Der Scan hat nicht funktioniert, daher wurde nichts gespeichert. Sie können es mit einem klareren Foto erneut versuchen.",
+    "tip": "Legen Sie die Rechnung auf eine ebene Fläche, sorgen Sie für gute Beleuchtung und achten Sie darauf, dass die gesamte Rechnung sichtbar ist.",
+    "retry": "Erneut versuchen",
+    "tryAnotherPhoto": "Anderes Foto versuchen",
+    "quotaSafe": "Dieser fehlgeschlagene Scan hat keinen Scan Ihres Tarifs verbraucht."
+  },
   "exportSuccess": "Export erfolgreich",
   "exportError": "Exportfehler",
   "recoverLastOrder": "Letzte Bestellung Wiederherstellen",

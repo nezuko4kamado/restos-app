@@ -12,6 +12,7 @@ import { Plus, Trash2, FileText, AlertTriangle, TrendingUp, TrendingDown, Check,
 import { toast } from 'sonner';
 import type { Invoice, Product, Supplier, ExtractedInvoiceItem } from '@/types';
 import { extractInvoiceData, extractInvoiceItems, type InvoiceDataExtracted } from '@/lib/ocrService';
+import { OcrErrorDialog } from '@/components/OcrErrorDialog';
 import { ProductMatcher } from '@/lib/productMatcher';
 import { supabase } from '@/lib/supabase';
 import { calculateInvoiceStats, formatCurrency } from '@/lib/invoiceStats';
@@ -100,6 +101,7 @@ function InvoiceManagement({
   const [totalPages, setTotalPages] = useState(0);
   const [productsFound, setProductsFound] = useState(0);
   const [currentState, setCurrentState] = useState<'extracting' | 'analyzing' | 'saving' | 'completed'>('extracting');
+  const [ocrErrorOpen, setOcrErrorOpen] = useState(false);
 
   // Supplier confirmation states
   const [showSupplierConfirmation, setShowSupplierConfirmation] = useState(false);
@@ -483,6 +485,12 @@ function InvoiceManagement({
         throw new Error('Impossibile estrarre i metadati della fattura dall\'ultima pagina');
       }
 
+      if (allItems.length === 0) {
+        setIsProcessing(false);
+        setOcrErrorOpen(true);
+        return;
+      }
+
       setCurrentState('saving');
 
       console.log(`✅ Total items extracted from ${selectedFiles.length} page(s): ${allItems.length}`);
@@ -571,8 +579,8 @@ function InvoiceManagement({
       }
     } catch (error) {
       console.error('❌ Error processing invoice:', error);
-      toast.error(error instanceof Error ? error.message : t('invoiceProcessingError'));
       setCurrentState('completed');
+      setOcrErrorOpen(true);
     } finally {
       // Always unblock the UI — prevents infinite spinner on any error/timeout
       setIsProcessing(false);
@@ -928,6 +936,16 @@ function InvoiceManagement({
         currentState={currentState}
         supplierName={supplierName}
         onClose={handleLoadingDialogClose}
+      />
+
+      <OcrErrorDialog
+        open={ocrErrorOpen}
+        onOpenChange={setOcrErrorOpen}
+        onRetry={() => {
+          setOcrErrorOpen(false);
+          setSelectedFiles([]);
+          setActiveTab('upload');
+        }}
       />
 
       {/* Supplier Confirmation Dialog */}

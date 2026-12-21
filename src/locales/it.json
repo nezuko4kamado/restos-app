@@ -445,6 +445,14 @@
   "noProductsFoundInInvoice": "Nessun prodotto trovato nella fattura",
   "errorUploadingInvoice": "Errore nel caricamento della fattura",
   "verifyImageClear": "Verifica che l'immagine sia chiara e leggibile",
+  "ocrError": {
+    "title": "Non siamo riusciti a leggere la fattura",
+    "message": "La scansione non è andata a buon fine, quindi non è stato salvato nulla. Puoi riprovare con una foto più chiara.",
+    "tip": "Appoggia la fattura su una superficie piana, usa una buona luce e assicurati che si veda tutta la fattura.",
+    "retry": "Riprova",
+    "tryAnotherPhoto": "Prova un'altra foto",
+    "quotaSafe": "Questa scansione non riuscita non ha scalato una scansione dal tuo piano."
+  },
   "savedComparisons": "📊 Comparazioni Salvate",
   "refresh": "Aggiorna",
   "savedOn": "Salvato il",

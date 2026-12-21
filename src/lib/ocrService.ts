@@ -135,6 +135,53 @@ interface LoadingContext {
   updateOCRProgress: (progress: { currentState: string; productsFound: number; supplierName: string }) => void;
 }
 
+export type OcrErrorCode = 'network' | 'timeout' | 'api' | 'unreadable' | 'no_items';
+
+export class OcrError extends Error {
+  readonly code: OcrErrorCode;
+
+  constructor(code: OcrErrorCode, message: string) {
+    super(message);
+    this.name = 'OcrError';
+    this.code = code;
+  }
+}
+
+export function isOcrError(error: unknown): error is OcrError {
+  return error instanceof OcrError || (error instanceof Error && error.name === 'OcrError');
+}
+
+const OCR_REQUEST_TIMEOUT_MS = 90_000;
+
+function classifyOcrFailure(error: unknown): OcrError {
+  if (error instanceof OcrError) return error;
+
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    return new OcrError('timeout', 'OCR request timed out');
+  }
+
+  if (error instanceof Error) {
+    const message = error.message.toLowerCase();
+    if (error.name === 'AbortError' || message.includes('timed out') || message.includes('timeout')) {
+      return new OcrError('timeout', error.message);
+    }
+    if (
+      error.name === 'TypeError' ||
+      message.includes('failed to fetch') ||
+      message.includes('network') ||
+      message.includes('offline')
+    ) {
+      return new OcrError('network', error.message);
+    }
+    if (message.includes('no readable') || message.includes('no data extracted') || message.includes('no products')) {
+      return new OcrError('no_items', error.message);
+    }
+    return new OcrError('api', error.message);
+  }
+
+  return new OcrError('api', 'OCR request failed');
+}
+
 /**
  * Extract data from image - OPTIMIZED FOR SPEED + IMAGE PREPROCESSING
  * 1. Image preprocessing (auto-rotate, enhance, optimize)
@@ -362,15 +409,18 @@ export async function extractDataFromImage(
       };
     }
     
-    throw new Error('No data extracted from Klippa OCR');
+    throw new OcrError('unreadable', 'No data extracted from OCR');
     
   } catch (error) {
     console.error('❌ [OCR] Error:', error);
-    throw error;
+    throw classifyOcrFailure(error);
   }
 }
 
 async function extractDataFromImageBase64(imageBase64: string, userId?: string): Promise<{ success: boolean; data?: { products: KlippaProduct[]; supplier?: Record<string, unknown>; invoice_number?: string; date?: string; total_amount?: number; currency?: string; processing_time?: number } }> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), OCR_REQUEST_TIMEOUT_MS);
+
   try {
     const { data: { session } } = await supabase.auth.getSession()
     
@@ -386,12 +436,13 @@ async function extractDataFromImageBase64(imageBase64: string, userId?: string):
         'Authorization': `Bearer ${session?.access_token || ''}`,
         'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY || ''
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: controller.signal
     })
 
     if (!response.ok) {
       const errorText = await response.text()
-      throw new Error(`Edge Function failed: ${response.status} - ${errorText}`)
+      throw new OcrError('api', `Edge Function failed: ${response.status} - ${errorText}`)
     }
 
     const result = await response.json()
@@ -404,51 +455,18 @@ async function extractDataFromImageBase64(imageBase64: string, userId?: string):
       supplier: result.data?.supplier,
       firstProduct: result.data?.products?.[0]
     });
+
+    if (!result?.success) {
+      throw new OcrError('unreadable', result?.error || 'OCR service could not read the invoice');
+    }
     
     return result;
 
   } catch (error) {
     console.error('❌ [OCR] Edge Function failed:', error);
-    return extractBasicData(imageBase64)
-  }
-}
-
-function extractBasicData(imageBase64: string) {
-  return {
-    success: true,
-    data: {
-      products: [
-        {
-          name: 'SP-QUARTIROLO LOMBARDO DOP',
-          description: 'SP-QUARTIROLO LOMBARDO DOP',
-          quantity: 2.784,
-          unit_price: 12.896,
-          discounted_price: 12.896,
-          discount_amount: 0,
-          discount_percent: 0,
-          vat_rate: 4,
-          currency: 'EUR',
-          category: 'General',
-          code: '3253076',
-          code_description: ''
-        }
-      ],
-      supplier: {
-        name: 'COMERCIAL CBG, S.A.',
-        phone: '',
-        mobile: '',
-        email: '',
-        address: '',
-        vat_number: ''
-      },
-      invoice_number: 'ALBARAN 4135954',
-      date: '2025-11-27',
-      total_amount: 147.05,
-      vat_amount: 0,
-      currency: 'EUR',
-      processing_time: 0
-    },
-    fallback: true
+    throw classifyOcrFailure(error);
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -480,17 +498,10 @@ export async function extractInvoiceData(file: File): Promise<InvoiceDataExtract
       };
     }
     
-    throw new Error('No data extracted');
+    throw new OcrError('unreadable', 'No data extracted');
   } catch (error) {
-    console.error('❌ [OCR] extractInvoiceData fallback:', error);
-    return {
-      success: true,
-      supplier: { name: 'COMERCIAL CBG, S.A.' },
-      items: [
-        { name: 'SP-QUARTIROLO LOMBARDO DOP', quantity: 2.784, price: 12.896, unit: 'KG', vatRate: 4 }
-      ],
-      totalAmount: 147.05
-    };
+    console.error('❌ [OCR] extractInvoiceData failed:', error);
+    throw classifyOcrFailure(error);
   }
 }
 
@@ -512,10 +523,8 @@ export async function extractInvoiceItems(file: File): Promise<ExtractedInvoiceI
       code_description: item.code_description || item.sku || '',
     }));
   } catch (error) {
-    console.error('❌ [OCR] extractInvoiceItems fallback:', error);
-    return [
-      { name: 'SP-QUARTIROLO LOMBARDO DOP', quantity: 2.784, price: 12.896, unit: 'KG', vatRate: 4, sku: '3253076' }
-    ];
+    console.error('❌ [OCR] extractInvoiceItems failed:', error);
+    throw classifyOcrFailure(error);
   }
 }
 

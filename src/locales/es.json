@@ -731,6 +731,14 @@
   "noProductsFoundInInvoice": "No se encontraron productos en la factura",
   "errorUploadingInvoice": "Error al cargar la factura",
   "verifyImageClear": "Verifica que la imagen sea clara y legible",
+  "ocrError": {
+    "title": "No pudimos leer esta factura",
+    "message": "El escaneo no funcionó, así que no se guardó nada. Puedes intentarlo de nuevo con una foto más clara.",
+    "tip": "Coloca la factura sobre una superficie plana, usa buena iluminación y asegúrate de que se vea toda la factura.",
+    "retry": "Reintentar",
+    "tryAnotherPhoto": "Probar otra foto",
+    "quotaSafe": "Este escaneo fallido no consumió un escaneo de tu plan."
+  },
   "exportSuccess": "Exportación exitosa",
   "exportError": "Error de exportación",
   "contactInfo": "Información de Contacto",

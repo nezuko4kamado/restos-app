@@ -731,6 +731,14 @@
   "noProductsFoundInInvoice": "Aucun produit trouvé dans la facture",
   "errorUploadingInvoice": "Erreur lors du téléchargement de la facture",
   "verifyImageClear": "Vérifiez que l'image est claire et lisible",
+  "ocrError": {
+    "title": "Nous n'avons pas pu lire cette facture",
+    "message": "Le scan n'a pas fonctionné, donc rien n'a été enregistré. Vous pouvez réessayer avec une photo plus nette.",
+    "tip": "Posez la facture sur une surface plane, utilisez un bon éclairage et vérifiez que toute la facture est visible.",
+    "retry": "Réessayer",
+    "tryAnotherPhoto": "Essayer une autre photo",
+    "quotaSafe": "Ce scan échoué n'a pas utilisé un scan de votre offre."
+  },
   "exportSuccess": "Exportation réussie",
   "exportError": "Erreur d'exportation",
   "recoverLastOrder": "Récupérer Dernière Commande",

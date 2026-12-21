@@ -3,6 +3,7 @@ import type { Product, Supplier, Order, Invoice, Settings, OrderItem } from '@/t
 import { getDefaultTemplates } from './messageTemplates';
 import { toast } from 'sonner';
 import { PriceHistoryService } from './priceHistoryService';
+import { getLimitsForPlan, PLAN_LIMITS } from './subscriptionService';
 
 // Constants for draft operations
 const DRAFT_ID_SUFFIX = '-draft-current';
@@ -118,9 +119,9 @@ const ensureSubscriptionRecord = async (userId: string): Promise<boolean> => {
         user_id: userId,
         subscription_type: 'free',
         status: 'active',
-        scans_limit: 10,
-        products_limit: 20,
-        invoices_limit: 10,
+        scans_limit: PLAN_LIMITS.free.scans,
+        products_limit: PLAN_LIMITS.free.products,
+        invoices_limit: PLAN_LIMITS.free.invoices,
         scans_used: 0,
         products_saved: 0,
         invoices_this_month: 0,
@@ -213,6 +214,11 @@ export const getSubscriptionLimits = async () => {
       
       console.log('✅ [SUBSCRIPTION] Counters reset in getSubscriptionLimits');
     }
+
+    const expectedLimits = getLimitsForPlan(data.subscription_type);
+    data.scans_limit = expectedLimits.scans;
+    data.products_limit = expectedLimits.products;
+    data.invoices_limit = expectedLimits.invoices;
 
     return data;
   } catch (error) {
@@ -446,11 +452,14 @@ export const checkProductLimitDetailed = async (): Promise<LimitCheckResult> => 
       .eq('user_id', user.id)
       .single();
 
-    // Default to free tier limits if no subscription record
-    const productsLimit = subData?.products_limit ?? 20;
+    // Prefer plan-type limits so enforcement matches the current catalog even if
+    // a stored products_limit row is stale.
+    const productsLimit = subData
+      ? getLimitsForPlan(subData.subscription_type).products
+      : PLAN_LIMITS.free.products;
 
     if (subError) {
-      console.warn('⚠️ Could not fetch subscription, using free tier limit (20):', subError.message);
+      console.warn('⚠️ Could not fetch subscription, using free tier limit (150):', subError.message);
     }
 
     // Unlimited plan
@@ -529,8 +538,8 @@ export const checkInvoiceLimitDetailed = async (): Promise<LimitCheckResult> => 
       .eq('user_id', user.id)
       .single();
 
-    const invoicesLimit = subData?.invoices_limit ?? 10;
     const subscriptionType = subData?.subscription_type ?? 'free';
+    const invoicesLimit = getLimitsForPlan(subscriptionType).invoices;
 
     if (subError) {
       console.warn('⚠️ Could not fetch subscription, using free tier limit (10):', subError.message);

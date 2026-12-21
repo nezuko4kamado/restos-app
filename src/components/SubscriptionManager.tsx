@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useLanguage } from '@/lib/i18n'
 import { getCurrencySymbol } from '@/lib/currency'
 import { useSettings } from '@/hooks/useSettings'
+import { PLAN_LIMITS } from '@/lib/subscriptionService'
 
 // ✅ CRITICAL: Must match the actual invoices table name used in storage.ts
 const INVOICES_TABLE = 'app_43909_invoices'
@@ -50,11 +51,11 @@ const FREE_TIER_DEFAULTS: SubscriptionData = {
   subscription_type: 'free',
   status: 'active',
   scans_used: 0,
-  scans_limit: 10,
+  scans_limit: PLAN_LIMITS.free.scans,
   products_saved: 0,
-  products_limit: 20,
+  products_limit: PLAN_LIMITS.free.products,
   invoices_this_month: 0,
-  invoices_limit: 10,
+  invoices_limit: PLAN_LIMITS.free.invoices,
   stripe_customer_id: null,
   current_period_end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0, 23, 59, 59).toISOString(),
   cancel_at_period_end: false,
@@ -99,15 +100,15 @@ export function SubscriptionManager() {
       priceId: '',
       type: 'free',
       limits: {
-        products: 20,
-        invoicesPerMonth: 10
+        products: PLAN_LIMITS.free.products,
+        invoicesPerMonth: PLAN_LIMITS.free.invoices
       },
-      scansLimit: 10,
+      scansLimit: PLAN_LIMITS.free.scans,
       features: [
-        t('subscriptions.scansTotal').replace('{{count}}', '10'),
+        t('subscriptions.scansTotal', { count: PLAN_LIMITS.free.scans }),
         t('subscriptions.emailSupport'),
-        '20 ' + t('subscriptions.products'),
-        '10 ' + t('subscriptions.invoices')
+        `${PLAN_LIMITS.free.products} ${t('subscriptions.products')}`,
+        `${PLAN_LIMITS.free.invoices} ${t('subscriptions.invoices')}`
       ],
       icon: <Shield className="h-5 w-5" />
     },
@@ -117,15 +118,15 @@ export function SubscriptionManager() {
       priceId: 'price_1TnOCyERHOOWoH8ZQONG0cH3',
       type: 'basic',
       limits: {
-        products: 40,
-        invoicesPerMonth: 20
+        products: PLAN_LIMITS.basic.products,
+        invoicesPerMonth: PLAN_LIMITS.basic.invoices
       },
-      scansLimit: 20,
+      scansLimit: PLAN_LIMITS.basic.scans,
       features: [
-        t('subscriptions.scansPerMonth').replace('{{count}}', '20'),
+        t('subscriptions.scansPerMonth', { count: PLAN_LIMITS.basic.scans }),
         t('subscriptions.emailSupport'),
-        '40 ' + t('subscriptions.products'),
-        '20 ' + t('subscriptions.invoices')
+        `${PLAN_LIMITS.basic.products} ${t('subscriptions.products')}`,
+        `${PLAN_LIMITS.basic.invoices} ${t('subscriptions.invoices')}`
       ],
       icon: <Zap className="h-5 w-5" />
     },
@@ -135,15 +136,15 @@ export function SubscriptionManager() {
       priceId: 'price_1TnOCYERHOOWoH8ZtjpcvBgZ',
       type: 'pro',
       limits: {
-        products: 100,
-        invoicesPerMonth: 50
+        products: PLAN_LIMITS.pro.products,
+        invoicesPerMonth: PLAN_LIMITS.pro.invoices
       },
-      scansLimit: 50,
+      scansLimit: PLAN_LIMITS.pro.scans,
       features: [
-        t('subscriptions.scansPerMonth').replace('{{count}}', '50'),
+        t('subscriptions.scansPerMonth', { count: PLAN_LIMITS.pro.scans }),
         t('subscriptions.prioritySupport'),
-        '100 ' + t('subscriptions.products'),
-        '50 ' + t('subscriptions.invoices')
+        `${PLAN_LIMITS.pro.products} ${t('subscriptions.products')}`,
+        `${PLAN_LIMITS.pro.invoices} ${t('subscriptions.invoices')}`
       ],
       popular: true,
       icon: <Zap className="h-5 w-5" />
@@ -363,9 +364,9 @@ export function SubscriptionManager() {
             user_id: user.id,
             subscription_type: 'free',
             status: 'active',
-            scans_limit: 10,
-            products_limit: 20,
-            invoices_limit: 10,
+            scans_limit: PLAN_LIMITS.free.scans,
+            products_limit: PLAN_LIMITS.free.products,
+            invoices_limit: PLAN_LIMITS.free.invoices,
             scans_used: 0,
             products_saved: 0,
             invoices_this_month: 0,
@@ -416,15 +417,12 @@ export function SubscriptionManager() {
       // ── Auto-correct limits based on subscription_type ──
       // This ensures that if someone manually sets subscription_type in the DB,
       // the correct limits are applied even if the limit columns weren't updated.
-      const PLAN_LIMITS: Record<string, { scans: number; products: number; invoices: number }> = {
-        free: { scans: 10, products: 20, invoices: 10 },
-        basic: { scans: 20, products: 40, invoices: 20 },
-        pro: { scans: 50, products: 100, invoices: 50 },
-        premium: { scans: -1, products: -1, invoices: -1 },
+      const expectedLimitsByPlan: Record<string, { scans: number; products: number; invoices: number }> = {
+        ...PLAN_LIMITS,
         paid: { scans: -1, products: -1, invoices: -1 }, // fallback for generic paid
       }
 
-      const expectedLimits = PLAN_LIMITS[enriched.subscription_type]
+      const expectedLimits = expectedLimitsByPlan[enriched.subscription_type]
       if (expectedLimits) {
         const needsUpdate =
           enriched.scans_limit !== expectedLimits.scans ||

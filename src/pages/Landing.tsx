@@ -163,21 +163,35 @@ export default function Landing() {
       </section>
 
       <section className="bg-white py-16">
-        <div className="max-w-5xl mx-auto px-4 text-center">
+        <div className="max-w-6xl mx-auto px-4 text-center">
           <h2 className="text-3xl font-bold mb-4">{t('landing.pricingTitle')}</h2>
           <p className="text-gray-600 mb-10">{t('landing.pricingSubtitle')}</p>
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
             <Card className="p-6 border-2">
               <h3 className="text-xl font-bold">{t('landing.planFree')}</h3>
               <p className="text-3xl font-bold my-4">{t('landing.priceFree')}</p>
               <ul className="text-left space-y-2 text-sm text-gray-600">
+                <li>✓ {t('landing.freeScans')}</li>
                 <li>✓ {t('landing.freeProducts')}</li>
                 <li>✓ {t('landing.freeInvoices')}</li>
-                <li>✓ {t('landing.freeScans')}</li>
+                <li>✓ {t('landing.freeSupport')}</li>
+              </ul>
+            </Card>
+            <Card className="p-6 border-2">
+              <h3 className="text-xl font-bold">{t('landing.planBasic')}</h3>
+              <p className="text-3xl font-bold my-4">
+                {t('landing.priceBasic')}
+                <span className="text-base font-normal">{t('landing.perMonth')}</span>
+              </p>
+              <ul className="text-left space-y-2 text-sm text-gray-600">
+                <li>✓ {t('landing.basicScans')}</li>
+                <li>✓ {t('landing.basicProducts')}</li>
+                <li>✓ {t('landing.basicInvoices')}</li>
+                <li>✓ {t('landing.basicSupport')}</li>
               </ul>
             </Card>
             <Card className="p-6 border-2 border-purple-500 relative">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-600 text-white text-xs px-3 py-1 rounded-full">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-600 text-white text-xs px-3 py-1 rounded-full whitespace-nowrap">
                 {t('landing.mostPopular')}
               </div>
               <h3 className="text-xl font-bold">{t('landing.planPro')}</h3>
@@ -186,9 +200,10 @@ export default function Landing() {
                 <span className="text-base font-normal">{t('landing.perMonth')}</span>
               </p>
               <ul className="text-left space-y-2 text-sm text-gray-600">
+                <li>✓ {t('landing.proScans')}</li>
                 <li>✓ {t('landing.proProducts')}</li>
                 <li>✓ {t('landing.proInvoices')}</li>
-                <li>✓ {t('landing.proScans')}</li>
+                <li>✓ {t('landing.proSupport')}</li>
               </ul>
             </Card>
             <Card className="p-6 border-2">
@@ -198,7 +213,9 @@ export default function Landing() {
                 <span className="text-base font-normal">{t('landing.perMonth')}</span>
               </p>
               <ul className="text-left space-y-2 text-sm text-gray-600">
-                <li>✓ {t('landing.premiumUnlimited')}</li>
+                <li>✓ {t('landing.premiumScans')}</li>
+                <li>✓ {t('landing.premiumProducts')}</li>
+                <li>✓ {t('landing.premiumInvoices')}</li>
                 <li>✓ {t('landing.premiumSupport')}</li>
               </ul>
             </Card>

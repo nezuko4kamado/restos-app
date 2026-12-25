@@ -870,7 +870,7 @@ export default function ProductsSection({
                               <span className="font-semibold text-lg">
                                 {formatPrice(product.price, currency)}
                               </span>
-                              <PriceChangeIndicator product={product} />
+                              <PriceChangeIndicator product={product} currency={currency} />
                             </div>
                             {product.unit_price && product.unit_price !== product.price && (
                               <div>

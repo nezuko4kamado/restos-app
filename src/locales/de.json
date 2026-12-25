@@ -1048,6 +1048,7 @@
   "productNamePlaceholder": "z. B. Tomaten, Rotwein, Brot...",
   "searchProductPlaceholder": "Produktname suchen...",
   "anomalousPriceChange": "Ungewöhnliche Änderung",
+  "previousInvoicePrice": "von {price}",
   "priceChangedFilter": "Preis geändert",
   "allProductsFilter": "Alle Produkte",
   "comparisonProductAMissing": "Produkt A ist nicht ausgewählt",

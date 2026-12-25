@@ -1051,6 +1051,7 @@
   "productNamePlaceholder": "Es: Pomodori, Vino Rosso, Pane...",
   "searchProductPlaceholder": "Cerca nome prodotto...",
   "anomalousPriceChange": "Variazione anomala",
+  "previousInvoicePrice": "da {price}",
   "priceChangedFilter": "Prezzi cambiati",
   "allProductsFilter": "Tutti i prodotti",
   "comparisonProductAMissing": "Prodotto A non selezionato",

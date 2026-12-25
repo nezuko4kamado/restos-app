@@ -127,7 +127,7 @@ const ProductCard = memo(function ProductCard({
               ) : (
                 <span className="font-bold text-blue-600 text-base sm:text-lg">{formatPrice(discountedPrice, currency)}</span>
               )}
-              <PriceChangeIndicator product={product} thresholdPercent={thresholdPercent} />
+              <PriceChangeIndicator product={product} thresholdPercent={thresholdPercent} currency={currency} />
             </div>
             <div className="flex items-center gap-1 text-[10px] sm:text-xs text-slate-500">
               <Info className="h-3 w-3 shrink-0" />

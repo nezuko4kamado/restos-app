@@ -1051,6 +1051,7 @@
   "productNamePlaceholder": "Ej: Tomates, Vino Tinto, Pan...",
   "searchProductPlaceholder": "Buscar nombre de producto...",
   "anomalousPriceChange": "Cambio anómalo",
+  "previousInvoicePrice": "de {price}",
   "priceChangedFilter": "Precios cambiados",
   "allProductsFilter": "Todos los productos",
   "comparisonProductAMissing": "Producto A no seleccionado",

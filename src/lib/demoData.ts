@@ -55,6 +55,42 @@ export const demoSuppliers: Supplier[] = [
 
 export const demoProducts: Product[] = [
   {
+    id: 'demo-prod-013',
+    name: 'ROLLO BASURA',
+    category: 'Dispensa',
+    supplier_id: 'demo-sup-001',
+    price: 1.66,
+    previous_price: 0.47,
+    unit_price: 2.77,
+    discounted_price: 1.66,
+    discount_percent: 40,
+    discount_amount: 1.11,
+    unit: 'pz',
+    vat_rate: 21,
+    code_description: 'ROLLO-BASURA',
+    created_at: oneMonthAgo,
+    updated_at: now,
+    user_id: DEMO_USER_ID,
+  },
+  {
+    id: 'demo-prod-014',
+    name: 'GUANTE NITRILO NEGRO t-m PROF 5.5 GR PQ 100 U.',
+    category: 'Dispensa',
+    supplier_id: 'demo-sup-001',
+    price: 2.06,
+    previous_price: 5.15,
+    unit_price: 5.15,
+    discounted_price: 2.06,
+    discount_percent: 60,
+    discount_amount: 3.09,
+    unit: 'pz',
+    vat_rate: 21,
+    code_description: 'GT011P',
+    created_at: oneMonthAgo,
+    updated_at: now,
+    user_id: DEMO_USER_ID,
+  },
+  {
     id: 'demo-prod-012',
     name: 'Cassa Pomodori Pelati',
     category: 'Verdure',
@@ -399,13 +435,13 @@ export const demoSettings: Settings = {
 
 export const demoPriceAlerts = [
   {
-    product: demoProducts[0], // Pomodori
+    product: demoProducts.find((product) => product.id === 'demo-prod-001')!,
     oldPrice: 3.10,
     newPrice: 2.80,
     changePercent: -9.7,
   },
   {
-    product: demoProducts[2], // Filetto
+    product: demoProducts.find((product) => product.id === 'demo-prod-003')!,
     oldPrice: 36.50,
     newPrice: 38.00,
     changePercent: 4.1,

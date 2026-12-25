@@ -1046,6 +1046,7 @@
   "productNamePlaceholder": "Ex. : Tomates, Vin rouge, Pain...",
   "searchProductPlaceholder": "Rechercher un nom de produit...",
   "anomalousPriceChange": "Variation anormale",
+  "previousInvoicePrice": "de {price}",
   "priceChangedFilter": "Prix modifiés",
   "allProductsFilter": "Tous les produits",
   "comparisonProductAMissing": "Produit A non sélectionné",

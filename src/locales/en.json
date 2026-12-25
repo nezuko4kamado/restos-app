@@ -1053,6 +1053,7 @@
   "productNamePlaceholder": "E.g. Tomatoes, Red Wine, Bread...",
   "searchProductPlaceholder": "Search product name...",
   "anomalousPriceChange": "Unusual change",
+  "previousInvoicePrice": "from {price}",
   "priceChangedFilter": "Price changed",
   "allProductsFilter": "All products",
   "comparisonProductAMissing": "Product A is not selected",

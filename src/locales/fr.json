@@ -652,7 +652,10 @@
     "whitelist": "Liste Blanche",
     "productsCount": "Produits:",
     "averagePriceLabel": "Prix Moyen:",
-    "totalValueLabel": "Valeur Totale:"
+    "totalValueLabel": "Valeur Totale:",
+    "unknownSupplier": "Fournisseur inconnu",
+    "noSupplierData": "Aucun fournisseur à analyser pour le moment. Ajoutez des produits pour voir la comparaison.",
+    "refreshData": "Actualiser les données"
   },
   "general": "Général",
   "appearance": "Apparence",
@@ -742,7 +745,7 @@
   "exportSuccess": "Exportation réussie",
   "exportError": "Erreur d'exportation",
   "recoverLastOrder": "Récupérer Dernière Commande",
-  "savedComparisons": "📊 Comparaisons Enregistrées",
+  "savedComparisons": "Comparaisons Enregistrées",
   "noSavedComparisons": "Aucune comparaison enregistrée",
   "goToProductsToCompare": "Allez à la section Produits et cliquez sur l'icône 🔗 pour créer une comparaison",
   "confirmDelete": "Êtes-vous sûr?",
@@ -947,5 +950,25 @@
     "itemsTitle": "Articles extraits",
     "qty": "Qté {quantity}",
     "total": "Total de la facture"
+  },
+  "refresh": "Actualiser",
+  "savedOn": "Enregistré le",
+  "savedComparison": {
+    "product1": "Produit 1",
+    "product2": "Produit 2",
+    "unknownSupplier": "Fournisseur inconnu",
+    "defaultUnit": "unité",
+    "difference": "Différence",
+    "samePrice": "Même prix",
+    "deleteComparison": "Supprimer la comparaison",
+    "loading": "Chargement des comparaisons...",
+    "loadError": "Erreur lors du chargement des comparaisons",
+    "deleted": "Comparaison supprimée avec succès",
+    "deleteError": "Erreur lors de la suppression de la comparaison",
+    "productsNotFound": "Produits introuvables (ils ont peut-être été supprimés)",
+    "created": "Comparaison créée avec succès",
+    "saveError": "Erreur lors de l'enregistrement de la comparaison",
+    "notAuthenticated": "Connectez-vous pour gérer les comparaisons.",
+    "confirmDelete": "Supprimer cette comparaison ?"
   }
 }

@@ -652,7 +652,10 @@
     "whitelist": "Whitelist",
     "productsCount": "Produkte:",
     "averagePriceLabel": "Durchschnittspreis:",
-    "totalValueLabel": "Gesamtwert:"
+    "totalValueLabel": "Gesamtwert:",
+    "unknownSupplier": "Unbekannter Lieferant",
+    "noSupplierData": "Noch keine Lieferanten zum Analysieren. Fügen Sie Produkte hinzu, um den Vergleich zu sehen.",
+    "refreshData": "Daten aktualisieren"
   },
   "general": "Allgemein",
   "appearance": "Aussehen",
@@ -742,7 +745,7 @@
   "exportSuccess": "Export erfolgreich",
   "exportError": "Exportfehler",
   "recoverLastOrder": "Letzte Bestellung Wiederherstellen",
-  "savedComparisons": "📊 Gespeicherte Vergleiche",
+  "savedComparisons": "Gespeicherte Vergleiche",
   "noSavedComparisons": "Keine gespeicherten Vergleiche",
   "goToProductsToCompare": "Gehen Sie zum Produktbereich und klicken Sie auf das 🔗 Symbol, um einen Vergleich zu erstellen",
   "confirmDelete": "Sind Sie sicher?",
@@ -949,5 +952,25 @@
     "itemsTitle": "Extrahierte Positionen",
     "qty": "Menge {quantity}",
     "total": "Rechnungssumme"
+  },
+  "refresh": "Aktualisieren",
+  "savedOn": "Gespeichert am",
+  "savedComparison": {
+    "product1": "Produkt 1",
+    "product2": "Produkt 2",
+    "unknownSupplier": "Unbekannter Lieferant",
+    "defaultUnit": "Einheit",
+    "difference": "Differenz",
+    "samePrice": "Gleicher Preis",
+    "deleteComparison": "Vergleich löschen",
+    "loading": "Vergleiche werden geladen...",
+    "loadError": "Fehler beim Laden der Vergleiche",
+    "deleted": "Vergleich erfolgreich gelöscht",
+    "deleteError": "Fehler beim Löschen des Vergleichs",
+    "productsNotFound": "Produkte nicht gefunden (sie wurden möglicherweise gelöscht)",
+    "created": "Vergleich erfolgreich erstellt",
+    "saveError": "Fehler beim Speichern des Vergleichs",
+    "notAuthenticated": "Bitte melden Sie sich an, um Vergleiche zu verwalten.",
+    "confirmDelete": "Diesen Vergleich löschen?"
   }
 }

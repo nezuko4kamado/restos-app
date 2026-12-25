@@ -9,6 +9,7 @@ import { useLanguage } from '@/lib/i18n'
 import { getCurrencySymbol } from '@/lib/currency'
 import { useSettings } from '@/hooks/useSettings'
 import { PLAN_LIMITS } from '@/lib/subscriptionService'
+import { isTwinrApp, startTwinrPurchase, SUBSCRIPTION_REFRESH_EVENT, type PaidPlan } from '@/lib/twinrIap'
 
 // ✅ CRITICAL: Must match the actual invoices table name used in storage.ts
 const INVOICES_TABLE = 'app_43909_invoices'
@@ -71,7 +72,17 @@ const LANGUAGE_LOCALE_MAP: Record<string, string> = {
   lt: 'lt-LT',
 }
 
+const STORE_MANAGED_NOTE: Record<string, string> = {
+  it: "Il tuo abbonamento si gestisce o si disdice da Google Play o dall'App Store.",
+  en: 'Manage or cancel your subscription in Google Play or the App Store.',
+  es: 'Gestiona o cancela tu suscripción en Google Play o en el App Store.',
+  fr: "Gérez ou annulez votre abonnement dans Google Play ou l'App Store.",
+  de: 'Verwalten oder kündigen Sie Ihr Abonnement bei Google Play oder im App Store.',
+  lt: 'Tvarkykite arba atšaukite prenumeratą per Google Play arba App Store.',
+}
+
 export function SubscriptionManager() {
+  const inTwinrApp = isTwinrApp()
   const { t, language } = useLanguage()
   const { toast } = useToast()
   const { settings } = useSettings()
@@ -545,6 +556,15 @@ export function SubscriptionManager() {
     loadSubscriptionData()
   }, [loadSubscriptionData])
 
+  // Reload subscription data after a Twinr in-app purchase is claimed/confirmed
+  useEffect(() => {
+    const onRefresh = () => {
+      void loadSubscriptionData(true)
+    }
+    window.addEventListener(SUBSCRIPTION_REFRESH_EVENT, onRefresh)
+    return () => window.removeEventListener(SUBSCRIPTION_REFRESH_EVENT, onRefresh)
+  }, [loadSubscriptionData])
+
   // Calculate days until renewal and update countdown
   useEffect(() => {
     const periodEnd = currentSubscription?.current_period_end
@@ -590,6 +610,16 @@ export function SubscriptionManager() {
         return
       }
 
+      // Inside the Twinr mobile app, use native store billing (Google Play / App Store).
+      // Stripe Checkout must never open inside the app.
+      if (isTwinrApp()) {
+        const plan = planType.toLowerCase()
+        if (plan === 'basic' || plan === 'pro' || plan === 'premium') {
+          await startTwinrPurchase(plan as PaidPlan, { id: user.id, email: user.email })
+        }
+        return
+      }
+
       const { data, error } = await supabase.functions.invoke('create-checkout-session', {
         body: { 
           priceId,
@@ -615,6 +645,9 @@ export function SubscriptionManager() {
   }
 
   const handleManageSubscription = async () => {
+    // Stripe Customer Portal must never open inside the Twinr mobile app.
+    if (isTwinrApp()) return
+
     setPortalLoading(true)
     try {
       const { data: { user } } = await supabase.auth.getUser()
@@ -899,7 +932,7 @@ export function SubscriptionManager() {
             )}
 
             {/* ── Manage Subscription Button (only for paid plans with Stripe) ── */}
-            {sub.stripe_customer_id && (
+            {sub.stripe_customer_id && !inTwinrApp && (
               <div className="flex justify-end pt-2 border-t">
                 <Button
                   variant="outline"
@@ -913,6 +946,13 @@ export function SubscriptionManager() {
                   )}
                   {t('subscriptions.manageSubscription')}
                 </Button>
+              </div>
+            )}
+
+            {/* ── In the Twinr app, subscriptions are managed in the store ── */}
+            {inTwinrApp && sub.subscription_type !== 'free' && (
+              <div className="pt-2 border-t">
+                <p className="text-sm text-muted-foreground">{STORE_MANAGED_NOTE[language] ?? STORE_MANAGED_NOTE.en}</p>
               </div>
             )}
 

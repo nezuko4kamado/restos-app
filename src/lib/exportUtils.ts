@@ -2,6 +2,80 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { Product, Supplier, Invoice } from '@/types';
+import { getCurrencySymbol } from '@/lib/currency';
+import { getProductPriceChange } from '@/lib/productPriceChange';
+
+export interface ProductExportLabels {
+  productName: string;
+  code: string;
+  supplier: string;
+  category: string;
+  unit: string;
+  price: string;
+  vat: string;
+  discount: string;
+  finalPrice: string;
+  priceChange: string;
+  createdAt: string;
+  priceHistory: string;
+  productList: string;
+  date: string;
+  totalProducts: string;
+  totalValue: string;
+  page: string;
+  pageOf: string;
+  noSupplier: string;
+}
+
+export interface ProductExportOptions {
+  currency?: string;
+  labels?: Partial<ProductExportLabels>;
+}
+
+const DEFAULT_EXPORT_LABELS: ProductExportLabels = {
+  productName: 'Product Name',
+  code: 'Code',
+  supplier: 'Supplier',
+  category: 'Category',
+  unit: 'Unit',
+  price: 'Price',
+  vat: 'VAT (%)',
+  discount: 'Discount (%)',
+  finalPrice: 'Final Price',
+  priceChange: 'Price change',
+  createdAt: 'Created at',
+  priceHistory: 'Price history',
+  productList: 'Product list',
+  date: 'Date',
+  totalProducts: 'Total products',
+  totalValue: 'Total value',
+  page: 'Page',
+  pageOf: 'of',
+  noSupplier: 'N/A',
+};
+
+function resolveExportLabels(labels?: Partial<ProductExportLabels>): ProductExportLabels {
+  return { ...DEFAULT_EXPORT_LABELS, ...labels };
+}
+
+function productDiscountPercent(product: Product): number {
+  return Number(product.discount_percent ?? product.discountPercent ?? product.discount ?? 0) || 0;
+}
+
+function productFinalPrice(product: Product): number {
+  if (typeof product.discounted_price === 'number' && product.discounted_price > 0) {
+    return product.discounted_price;
+  }
+  const discount = productDiscountPercent(product);
+  return (Number(product.price) || 0) * (1 - discount / 100);
+}
+
+function productPriceChangeLabel(product: Product): string {
+  const change = getProductPriceChange(product, 0);
+  if (!change) return '—';
+  const sign = change.isIncrease ? '+' : '';
+  return `${sign}${change.changePercent.toFixed(1)}%`;
+}
 
 // Extend jsPDF type to include autoTable
 declare module 'jspdf' {
@@ -17,23 +91,26 @@ declare module 'jspdf' {
 // PRODUCTS EXPORT
 // ============================================================================
 
-export const exportProductsToExcel = (products: Product[], suppliers: Supplier[]) => {
-  // Create supplier lookup map
+export const exportProductsToExcel = (products: Product[], suppliers: Supplier[], options?: ProductExportOptions) => {
+  const labels = resolveExportLabels(options?.labels);
+  const currencySymbol = getCurrencySymbol(options?.currency || 'EUR');
   const supplierMap = new Map(suppliers.map(s => [s.id, s.name]));
+  const priceHeader = `${labels.price} (${currencySymbol})`;
+  const finalPriceHeader = `${labels.finalPrice} (${currencySymbol})`;
 
-  // Prepare data for Excel
   const data = products.map(product => ({
-    'Nome Prodotto': product.name,
-    'Codice': product.id,
-    'Fornitore': supplierMap.get(product.supplierId || product.supplier_id || '') || 'N/A',
-    'Categoria': product.category || 'N/A',
-    'Unità': product.unit || 'N/A',
-    'Prezzo (€)': (Number(product.price) || 0).toFixed(2),
-    'IVA (%)': product.vatRate || 0,
-    'Sconto (%)': product.discountPercent || product.discount || 0,
-    'Prezzo Finale (€)': ((Number(product.price) || 0) * (1 - (Number(product.discountPercent || product.discount) || 0) / 100)).toFixed(2),
-    'Storico Prezzi': product.priceHistory?.length || 0,
-    'Data Creazione': product.created_at ? new Date(product.created_at).toLocaleDateString('it-IT') : 'N/A'
+    [labels.productName]: product.name,
+    [labels.code]: product.code_description || product.code || '',
+    [labels.supplier]: supplierMap.get(product.supplier_id || '') || labels.noSupplier,
+    [labels.category]: product.category || labels.noSupplier,
+    [labels.unit]: product.unit || labels.noSupplier,
+    [priceHeader]: (Number(product.price) || 0).toFixed(2),
+    [labels.vat]: product.vatRate || product.vat_rate || 0,
+    [labels.discount]: productDiscountPercent(product),
+    [finalPriceHeader]: productFinalPrice(product).toFixed(2),
+    [labels.priceChange]: productPriceChangeLabel(product),
+    [labels.priceHistory]: product.priceHistory?.length || product.price_history?.length || 0,
+    [labels.createdAt]: product.created_at ? new Date(product.created_at).toLocaleDateString() : labels.noSupplier
   }));
 
   // Create workbook and worksheet
@@ -42,22 +119,23 @@ export const exportProductsToExcel = (products: Product[], suppliers: Supplier[]
 
   // Set column widths
   const colWidths = [
-    { wch: 30 }, // Nome Prodotto
-    { wch: 15 }, // Codice
-    { wch: 25 }, // Fornitore
-    { wch: 15 }, // Categoria
-    { wch: 10 }, // Unità
-    { wch: 12 }, // Prezzo
-    { wch: 10 }, // IVA
-    { wch: 10 }, // Sconto
-    { wch: 15 }, // Prezzo Finale
-    { wch: 15 }, // Storico Prezzi
-    { wch: 15 }  // Data Creazione
+    { wch: 30 },
+    { wch: 18 },
+    { wch: 25 },
+    { wch: 15 },
+    { wch: 10 },
+    { wch: 12 },
+    { wch: 10 },
+    { wch: 10 },
+    { wch: 15 },
+    { wch: 16 },
+    { wch: 15 },
+    { wch: 15 }
   ];
   ws['!cols'] = colWidths;
 
   // Add autofilter
-  ws['!autofilter'] = { ref: `A1:K${data.length + 1}` };
+  ws['!autofilter'] = { ref: `A1:L${data.length + 1}` };
 
   // Style header row
   const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
@@ -78,35 +156,35 @@ export const exportProductsToExcel = (products: Product[], suppliers: Supplier[]
   XLSX.writeFile(wb, filename);
 };
 
-export const exportProductsToPDF = (products: Product[], suppliers: Supplier[]) => {
+export const exportProductsToPDF = (products: Product[], suppliers: Supplier[], options?: ProductExportOptions) => {
+  const labels = resolveExportLabels(options?.labels);
+  const currencySymbol = getCurrencySymbol(options?.currency || 'EUR');
   const doc = new jsPDF();
   const supplierMap = new Map(suppliers.map(s => [s.id, s.name]));
 
-  // Add title
   doc.setFontSize(18);
   doc.setFont('helvetica', 'bold');
-  doc.text('Elenco Prodotti', 14, 20);
+  doc.text(labels.productList, 14, 20);
 
-  // Add date
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Data: ${new Date().toLocaleDateString('it-IT')}`, 14, 28);
+  doc.text(`${labels.date}: ${new Date().toLocaleDateString()}`, 14, 28);
 
-  // Prepare table data
   const tableData = products.map(product => [
     product.name,
-    supplierMap.get(product.supplierId || product.supplier_id || '') || 'N/A',
-    product.category || 'N/A',
-    `€${(Number(product.price) || 0).toFixed(2)}`,
-    `${product.vatRate || 0}%`,
-    `${product.discountPercent || product.discount || 0}%`,
-    `€${((Number(product.price) || 0) * (1 - (Number(product.discountPercent || product.discount) || 0) / 100)).toFixed(2)}`
+    product.code_description || product.code || '',
+    supplierMap.get(product.supplier_id || '') || labels.noSupplier,
+    product.category || labels.noSupplier,
+    `${currencySymbol}${(Number(product.price) || 0).toFixed(2)}`,
+    `${product.vatRate || product.vat_rate || 0}%`,
+    `${productDiscountPercent(product)}%`,
+    `${currencySymbol}${productFinalPrice(product).toFixed(2)}`,
+    productPriceChangeLabel(product)
   ]);
 
-  // Add table
   autoTable(doc, {
     startY: 35,
-    head: [['Prodotto', 'Fornitore', 'Categoria', 'Prezzo', 'IVA', 'Sconto', 'Prezzo Finale']],
+    head: [[labels.productName, labels.code, labels.supplier, labels.category, labels.price, labels.vat, labels.discount, labels.finalPrice, labels.priceChange]],
     body: tableData,
     theme: 'striped',
     headStyles: {
@@ -119,13 +197,15 @@ export const exportProductsToPDF = (products: Product[], suppliers: Supplier[]) 
       cellPadding: 3
     },
     columnStyles: {
-      0: { cellWidth: 40 },
-      1: { cellWidth: 35 },
-      2: { cellWidth: 25 },
-      3: { cellWidth: 20, halign: 'right' },
-      4: { cellWidth: 15, halign: 'center' },
-      5: { cellWidth: 15, halign: 'center' },
-      6: { cellWidth: 25, halign: 'right', fontStyle: 'bold' }
+      0: { cellWidth: 32 },
+      1: { cellWidth: 22 },
+      2: { cellWidth: 28 },
+      3: { cellWidth: 20 },
+      4: { cellWidth: 18, halign: 'right' },
+      5: { cellWidth: 14, halign: 'center' },
+      6: { cellWidth: 16, halign: 'center' },
+      7: { cellWidth: 20, halign: 'right', fontStyle: 'bold' },
+      8: { cellWidth: 20, halign: 'right' }
     }
   });
 
@@ -133,26 +213,24 @@ export const exportProductsToPDF = (products: Product[], suppliers: Supplier[]) 
   const finalY = doc.lastAutoTable?.finalY || 35;
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text(`Totale Prodotti: ${products.length}`, 14, finalY + 10);
+  doc.text(`${labels.totalProducts}: ${products.length}`, 14, finalY + 10);
 
   const totalValue = products.reduce((sum, p) => sum + p.price, 0);
-  doc.text(`Valore Totale: €${(Number(totalValue) || 0).toFixed(2)}`, 14, finalY + 17);
+  doc.text(`${labels.totalValue}: ${currencySymbol}${(Number(totalValue) || 0).toFixed(2)}`, 14, finalY + 17);
 
-  // Add page numbers
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
     doc.text(
-      `Pagina ${i} di ${pageCount}`,
+      `${labels.page} ${i} ${labels.pageOf} ${pageCount}`,
       doc.internal.pageSize.getWidth() / 2,
       doc.internal.pageSize.getHeight() - 10,
       { align: 'center' }
     );
   }
 
-  // Save PDF
   const filename = `prodotti_${new Date().toISOString().split('T')[0]}.pdf`;
   doc.save(filename);
 };

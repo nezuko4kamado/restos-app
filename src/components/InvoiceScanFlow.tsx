@@ -25,6 +25,11 @@ import {
   getItemQuantity,
   type InvoicePriceComparison,
 } from '@/lib/invoicePriceComparison';
+import {
+  dedupeInvoiceScanLines,
+  findExistingProductForInvoiceLine,
+  isNonProductInvoiceLine,
+} from '@/lib/invoiceProductMatching';
 import { getRemainingScans } from '@/lib/postScanUpgradeCta';
 import { shouldConsumeScan } from '@/lib/scanQuota';
 
@@ -480,9 +485,13 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
       // Lo stato locale è già sincronizzato con il DB dopo ogni operazione
       const allKnownProducts: Product[] = [...products];
 
+      const catalogScanLines = dedupeInvoiceScanLines(
+        allExtractedProducts.filter((extracted) => !isNonProductInvoiceLine(extracted))
+      );
+
       // Compare against last known prices BEFORE this scan updates the catalog.
       const comparison = compareInvoicePrices({
-        extractedItems: allExtractedProducts.map((extracted) => ({
+        extractedItems: catalogScanLines.map((extracted) => ({
           name: extracted.name,
           unitPrice: getExtractedUnitPrice(extracted),
           quantity: extracted.quantity,
@@ -500,51 +509,17 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
         supplierName,
       });
 
-      for (const extracted of allExtractedProducts) {
+      for (const extracted of catalogScanLines) {
         const extractedCode = extracted.code_description?.trim();
-        let existingProduct: Product | null | undefined = undefined;
-
-        // Normalize extracted code for case-insensitive comparison
         const extractedCodeNorm = extractedCode?.toLowerCase() ?? '';
-
-        // Priority 1: code_description + supplier_id (most precise, case-insensitive)
-        if (extractedCodeNorm) {
-          existingProduct = allKnownProducts.find(p => {
-            const productCode = p.code_description?.trim().toLowerCase();
-            return productCode && extractedCodeNorm === productCode && p.supplier_id === supplierId;
-          }) ?? null;
-          if (existingProduct) console.log(`✅ [MATCH P1] Found by code+supplier: "${existingProduct.name}" id=${existingProduct.id}`);
-        }
-
-        // Priority 2: code_description only (any supplier, case-insensitive)
-        if (!existingProduct && extractedCodeNorm) {
-          existingProduct = allKnownProducts.find(p => {
-            const productCode = p.code_description?.trim().toLowerCase();
-            return productCode && extractedCodeNorm === productCode;
-          }) ?? null;
-          if (existingProduct) console.log(`✅ [MATCH P2] Found by code (any supplier): "${existingProduct.name}" id=${existingProduct.id}`);
-        }
-
-        // Priority 3: name + supplier_id (case-insensitive, trimmed)
-        if (!existingProduct) {
-          const extractedNameNorm = extracted.name.trim().toLowerCase();
-          existingProduct = allKnownProducts.find(p =>
-            p.name.trim().toLowerCase() === extractedNameNorm && p.supplier_id === supplierId
-          ) ?? null;
-          if (existingProduct) console.log(`✅ [MATCH P3] Found by name+supplier: "${existingProduct.name}" id=${existingProduct.id}`);
-        }
-
-        // Priority 4: name only (any supplier, case-insensitive, trimmed)
-        // ✅ FIX: Skip P4 when supplierId is known — avoids updating a product
-        // from a different supplier that happens to share the same name.
-        if (!existingProduct && !supplierId) {
-          const extractedNameNorm = extracted.name.trim().toLowerCase();
-          existingProduct = allKnownProducts.find(p =>
-            p.name.trim().toLowerCase() === extractedNameNorm
-          ) ?? null;
-          if (existingProduct) console.log(`✅ [MATCH P4] Found by name only (no supplierId): "${existingProduct.name}" id=${existingProduct.id}`);
-        }
-        if (!existingProduct) {
+        const existingProduct = findExistingProductForInvoiceLine(
+          extracted,
+          allKnownProducts,
+          supplierId
+        );
+        if (existingProduct) {
+          console.log(`✅ [MATCH] Found catalog product "${existingProduct.name}" id=${existingProduct.id} for "${extracted.name}" code="${extractedCode}"`);
+        } else {
           console.log(`❌ [NO MATCH] Product not found: "${extracted.name}" code="${extractedCode}" (norm="${extractedCodeNorm}")`);
         }
 

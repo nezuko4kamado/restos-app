@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured, getCurrentUser } from './supabase';
 import type { Invoice, Product } from '@/types';
+import { getProductPriceChange } from './productPriceChange';
 
 /**
  * Interface for a price alert
@@ -34,7 +35,8 @@ interface InvoiceItem {
  */
 export const calculatePriceAlertsFromProducts = (
   products: Product[],
-  suppliers: Array<{ id: string; name: string }>
+  suppliers: Array<{ id: string; name: string }>,
+  thresholdPercent = 0
 ): PriceAlert[] => {
   const alerts: PriceAlert[] = [];
 
@@ -44,7 +46,22 @@ export const calculatePriceAlertsFromProducts = (
     const history: Array<{ price: number; date: string; reason?: string }> =
       p.price_history || p.priceHistory || [];
 
-    if (history.length < 2) continue;
+    if (history.length < 2) {
+      const derived = getProductPriceChange(product, thresholdPercent);
+      if (!derived) continue;
+      const supplierName =
+        suppliers.find((s) => s.id === product.supplier_id)?.name || '';
+      alerts.push({
+        productName: product.name,
+        supplierName,
+        oldPrice: derived.previousPrice,
+        newPrice: derived.currentPrice,
+        changePercent: Math.round(derived.changePercent * 100) / 100,
+        invoiceDate: product.updated_at || new Date().toISOString(),
+        source: 'product_history',
+      });
+      continue;
+    }
 
     // Non-alert reasons: these entries should never be the "latest real change"
     const NON_ALERT_REASONS = ['Confirmed from invoice', 'Original price'];
@@ -77,6 +94,8 @@ export const calculatePriceAlertsFromProducts = (
 
     const changePercent =
       ((latestRealChange.price - previous.price) / previous.price) * 100;
+
+    if (thresholdPercent > 0 && Math.abs(changePercent) < thresholdPercent) continue;
 
     const supplierName =
       suppliers.find((s) => s.id === product.supplier_id)?.name || '';

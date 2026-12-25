@@ -55,11 +55,30 @@ export const demoSuppliers: Supplier[] = [
 
 export const demoProducts: Product[] = [
   {
+    id: 'demo-prod-012',
+    name: 'Cassa Pomodori Pelati',
+    category: 'Verdure',
+    supplier_id: 'demo-sup-001',
+    price: 18.00,
+    previous_price: 9.00,
+    unit: 'pz',
+    vat_rate: 4,
+    code_description: 'POM-CASE',
+    price_history: [
+      { price: 9.00, date: oneMonthAgo },
+      { price: 18.00, date: now },
+    ],
+    created_at: oneMonthAgo,
+    updated_at: now,
+    user_id: DEMO_USER_ID,
+  },
+  {
     id: 'demo-prod-001',
     name: 'Pomodori San Marzano',
     category: 'Verdure',
     supplier_id: 'demo-sup-001',
     price: 2.80,
+    previous_price: 3.20,
     unit: 'kg',
     vat_rate: 4,
     price_history: [
@@ -77,6 +96,7 @@ export const demoProducts: Product[] = [
     category: 'Latticini',
     supplier_id: 'demo-sup-001',
     price: 12.50,
+    previous_price: 10.80,
     unit: 'kg',
     vat_rate: 4,
     price_history: [
@@ -93,6 +113,7 @@ export const demoProducts: Product[] = [
     category: 'Carne',
     supplier_id: 'demo-sup-002',
     price: 38.00,
+    previous_price: 32.00,
     unit: 'kg',
     vat_rate: 10,
     price_history: [
@@ -109,6 +130,7 @@ export const demoProducts: Product[] = [
     category: 'Carne',
     supplier_id: 'demo-sup-002',
     price: 8.90,
+    previous_price: 10.20,
     unit: 'kg',
     vat_rate: 10,
     price_history: [
@@ -125,6 +147,7 @@ export const demoProducts: Product[] = [
     category: 'Condimenti',
     supplier_id: 'demo-sup-001',
     price: 9.50,
+    previous_price: 8.20,
     unit: 'lt',
     vat_rate: 4,
     price_history: [

@@ -10,6 +10,7 @@ import { ArrowLeft, Package, FileText, Upload, Calendar, TrendingUp, BarChart3, 
 import { toast } from 'sonner';
 import { extractDataFromImage } from '@/lib/ocrService';
 import { OcrErrorDialog } from '@/components/OcrErrorDialog';
+import { getProductPriceChange } from '@/lib/productPriceChange';
 
 // Safe toFixed helper - handles undefined, null, NaN
 const safeToFixed = (value: number | undefined | null, decimals: number = 2): string => {
@@ -71,29 +72,16 @@ export default function SupplierDetail({
     'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
   ];
 
-  // Calculate price change for a product
+  // Calculate price change for a product from persisted previous_price, honoring history if present
   const calculatePriceChange = (product: Product) => {
-    if (!product.priceHistory || product.priceHistory.length < 2) {
-      return null;
-    }
-
-    // Get current price (most recent)
-    const currentPrice = product.priceHistory[0].price;
-    // Get previous price (second most recent)
-    const previousPrice = product.priceHistory[1].price;
-
-    if (!previousPrice || previousPrice === 0) return null;
-    if (currentPrice === undefined || currentPrice === null) return null;
-
-    const change = currentPrice - previousPrice;
-    const changePercent = (change / previousPrice) * 100;
-
+    const derived = getProductPriceChange(product, 0);
+    if (!derived) return null;
     return {
-      change,
-      changePercent,
-      previousPrice,
-      isIncrease: change > 0,
-      isDecrease: change < 0,
+      change: derived.currentPrice - derived.previousPrice,
+      changePercent: derived.changePercent,
+      previousPrice: derived.previousPrice,
+      isIncrease: derived.isIncrease,
+      isDecrease: derived.isDecrease,
     };
   };
 

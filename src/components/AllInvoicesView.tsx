@@ -9,6 +9,8 @@ import type { Invoice, Supplier } from '@/types';
 import { calculateInvoiceStats, formatCurrency } from '@/lib/invoiceStats';
 import { useLanguage } from '@/lib/i18n';
 import { formatPrice } from '@/lib/currency';
+import { formatInvoiceDate, isInvoicePaid } from '@/lib/invoiceDisplay';
+import { ModernDeleteDialog } from '@/components/ModernDeleteDialog';
 import { buildSupplierIndex, getCanonicalSupplierKey, getCanonicalSupplierName } from '@/lib/supplierUtils';
 import {
   Select,
@@ -46,6 +48,7 @@ export default function AllInvoicesView({ invoices, suppliers, onDeleteInvoice, 
   const [showMonthlySummary, setShowMonthlySummary] = useState(true);
   const [expandedSummaryYears, setExpandedSummaryYears] = useState<Set<string>>(new Set());
   const [expandedSummaryMonths, setExpandedSummaryMonths] = useState<Set<string>>(new Set());
+  const [invoicePendingDelete, setInvoicePendingDelete] = useState<string | null>(null);
 
   // Month translation mapping
   const getMonthName = (monthIndex: number): string => {
@@ -53,7 +56,7 @@ export default function AllInvoicesView({ invoices, suppliers, onDeleteInvoice, 
       'january', 'february', 'march', 'april', 'may', 'june',
       'july', 'august', 'september', 'october', 'november', 'december'
     ] as const;
-    return t[monthKeys[monthIndex]];
+    return t(monthKeys[monthIndex]);
   };
 
   const supplierIndex = useMemo(() => buildSupplierIndex(suppliers), [suppliers]);
@@ -106,10 +109,14 @@ export default function AllInvoicesView({ invoices, suppliers, onDeleteInvoice, 
   };
 
   const handleDeleteInvoice = (invoiceId: string) => {
-    if (confirm(t('confirmDeleteInvoice'))) {
-      onDeleteInvoice(invoiceId);
-      toast.success(t('invoiceDeleted'));
-    }
+    setInvoicePendingDelete(invoiceId);
+  };
+
+  const confirmDeleteInvoice = () => {
+    if (!invoicePendingDelete) return;
+    onDeleteInvoice(invoicePendingDelete);
+    toast.success(t('invoiceDeleted'));
+    setInvoicePendingDelete(null);
   };
 
   // Get invoice total amount using new structure
@@ -172,7 +179,7 @@ export default function AllInvoicesView({ invoices, suppliers, onDeleteInvoice, 
     // Group by canonical supplier key so OCR name variants share a single row.
     const supplierKey = getSupplierKey(invoice);
     const amount = Number(getInvoiceTotal(invoice)) || 0;
-    const isPaid = invoice.is_paid || invoice.isPaid;
+    const isPaid = isInvoicePaid(invoice);
 
     if (!acc[year]) acc[year] = {};
     if (!acc[year][monthName]) acc[year][monthName] = { suppliers: {}, monthIndex };
@@ -209,7 +216,7 @@ export default function AllInvoicesView({ invoices, suppliers, onDeleteInvoice, 
     
     // Find the month index by comparing translated names
     for (let i = 0; i < monthKeys.length; i++) {
-      if (t[monthKeys[i] as keyof typeof t] === monthName) {
+      if (t(monthKeys[i]) === monthName) {
         return i;
       }
     }
@@ -506,18 +513,18 @@ export default function AllInvoicesView({ invoices, suppliers, onDeleteInvoice, 
                                           {getSupplierName(invoice)}
                                         </span>
                                         {/* Payment Status Badge */}
-                                        {invoice.is_paid || invoice.isPaid ? (
+                                        {isInvoicePaid(invoice) ? (
                                           <Badge className="bg-green-100 text-green-700 border-green-300 text-xs">
-                                            Pagata
+                                            {t('paid')}
                                           </Badge>
                                         ) : (
                                           <Badge className="bg-orange-100 text-orange-700 border-orange-300 text-xs">
-                                            Non Pagata
+                                            {t('unpaid')}
                                           </Badge>
                                         )}
                                       </div>
                                       <div className="flex items-center gap-3 text-sm text-slate-600">
-                                        <span>{new Date(invoice.date).toLocaleDateString(language === 'it' ? 'it-IT' : 'en-US')}</span>
+                                        <span>{formatInvoiceDate(invoice.date, language)}</span>
                                         <span className="font-bold text-indigo-600">{formatPrice(getInvoiceTotal(invoice), currency)}</span>
                                         {invoice.items && invoice.items.length > 0 && (
                                           <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
@@ -543,7 +550,7 @@ export default function AllInvoicesView({ invoices, suppliers, onDeleteInvoice, 
                                         e.stopPropagation();
                                         handleDeleteInvoice(invoice.id);
                                       }}
-                                      className="hover:bg-red-100 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                                      className="min-h-[44px] min-w-[44px] hover:bg-red-100 hover:text-red-600"
                                       title={t('deleteInvoice')}
                                     >
                                       <Trash2 className="h-4 w-4 text-red-500" />
@@ -563,6 +570,16 @@ export default function AllInvoicesView({ invoices, suppliers, onDeleteInvoice, 
           </div>
         )}
       </Card>
+
+      <ModernDeleteDialog
+        isOpen={Boolean(invoicePendingDelete)}
+        onClose={() => setInvoicePendingDelete(null)}
+        onConfirm={confirmDeleteInvoice}
+        title={t('deleteInvoice')}
+        description={t('confirmDeleteInvoice')}
+        confirmText={t('deleteInvoice')}
+        cancelText={t('cancel')}
+      />
     </div>
   );
 }

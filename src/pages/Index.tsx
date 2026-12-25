@@ -566,14 +566,14 @@ export default function Index() {
   };
 
   // ✅ CRITICAL FIX: Use OCR total_amount directly, do NOT recalculate from items!
-  const handleSaveInvoiceRequest = async (file: File, supplierId: string, supplierName: string, invoiceData?: InvoiceDataExtracted) => {
+  const handleSaveInvoiceRequest = async (file: File, supplierId: string, supplierName: string, invoiceData?: InvoiceDataExtracted): Promise<boolean> => {
     // In demo mode, show a prompt to register
     if (isDemoMode) {
       toast.info(t('demoActionBlocked'), {
         description: t('demoRegisterPrompt'),
         duration: 4000,
       });
-      return;
+      return false;
     }
 
     console.log('📄 [SAVE INVOICE] ========== START ==========');
@@ -598,7 +598,7 @@ export default function Index() {
         console.error('❌ [SAVE INVOICE] invoiceData.totalAmount:', invoiceData?.totalAmount);
         console.error('❌ [SAVE INVOICE] invoiceData.amount:', invoiceData?.amount);
         toast.error(t('indexPage.errorLoadingData'));
-        return;
+        return false;
       }
       
       // Convert File to base64 for storage
@@ -675,6 +675,7 @@ export default function Index() {
       console.log('✅ [SAVE INVOICE] Switched to invoices tab');
       
       console.log('📄 [SAVE INVOICE] ========== SUCCESS ==========');
+      return true;
       
     } catch (error) {
       console.error('❌ [SAVE INVOICE] ========== ERROR ==========');
@@ -696,6 +697,7 @@ export default function Index() {
       });
       
       console.log('📄 [SAVE INVOICE] ========== END (ERROR) ==========');
+      return false;
     }
   };
 

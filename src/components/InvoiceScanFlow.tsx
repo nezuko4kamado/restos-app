@@ -19,6 +19,7 @@ import {
   type InvoicePriceComparison,
 } from '@/lib/invoicePriceComparison';
 import { getRemainingScans } from '@/lib/postScanUpgradeCta';
+import { shouldConsumeScan } from '@/lib/scanQuota';
 
 interface ExtractedProduct {
   name: string;
@@ -77,7 +78,7 @@ interface InvoiceScanFlowProps {
   suppliers: Supplier[];
   setSuppliers: React.Dispatch<React.SetStateAction<Supplier[]>>;
   settings: Settings;
-  onSaveInvoiceRequest: (file: File, supplierId: string, supplierName: string, invoiceData?: InvoiceDataExtracted) => void | Promise<void>;
+  onSaveInvoiceRequest: (file: File, supplierId: string, supplierName: string, invoiceData?: InvoiceDataExtracted) => void | boolean | Promise<void | boolean>;
   onScanComplete?: () => void | Promise<void>;
   onOpenUpgrade?: () => void;
 }
@@ -700,15 +701,6 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
       console.log(`📊 [UPLOAD] Updating local state with ${updatedProductsList.length} products`);
       setProducts(updatedProductsList);
 
-      // ✅ Incrementa contatore scansioni dopo successo
-      try {
-        console.log('📈 [UPLOAD] Incrementing scan count...');
-        await incrementScanCount();
-        console.log('✅ [UPLOAD] Scan count incremented successfully');
-      } catch (error) {
-        console.error('❌ [UPLOAD] Error incrementing scan count:', error);
-      }
-
       // ✅ AUTOMATIC INVOICE SAVING: Save invoice automatically after products are saved
       console.log('💾 [INVOICE] ========== INVOICE SAVING START ==========');
       console.log('💾 [INVOICE] Checking if invoice should be saved...');
@@ -719,6 +711,9 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
       console.log('💾 [INVOICE] onSaveInvoiceRequest type:', typeof onSaveInvoiceRequest);
       console.log('💾 [INVOICE] onSaveInvoiceRequest defined:', onSaveInvoiceRequest ? 'YES' : 'NO');
       
+      let invoiceSaved = false;
+      const invoiceTotal = Number(invoiceData?.total_amount ?? invoiceData?.totalAmount ?? 0);
+
       if (supplierId && supplierName && invoiceData && onSaveInvoiceRequest) {
         console.log('💾 [INVOICE] All conditions met, calling onSaveInvoiceRequest...');
         console.log('💾 [INVOICE] Parameters:');
@@ -731,21 +726,25 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
         console.log('  - invoiceData.items count:', invoiceData.items?.length || 0);
         
         try {
-          await onSaveInvoiceRequest(
+          const saveResult = await onSaveInvoiceRequest(
             uniqueFiles[0],
             supplierId,
             supplierName,
             invoiceData
           );
+          invoiceSaved = saveResult !== false;
           console.log('✅ [INVOICE] onSaveInvoiceRequest completed successfully');
-          toast.success('✅ Fattura salvata automaticamente!', { duration: 3000 });
+          if (invoiceSaved) {
+            toast.success(t('invoiceSavedAutomatically') || 'Invoice saved automatically', { duration: 3000 });
+          }
         } catch (error) {
+          invoiceSaved = false;
           console.error('❌ [INVOICE] Error calling onSaveInvoiceRequest:', error);
           console.error('❌ [INVOICE] Error details:', {
             message: error instanceof Error ? error.message : 'Unknown error',
             stack: error instanceof Error ? error.stack : undefined
           });
-          toast.error('❌ Errore nel salvataggio automatico della fattura');
+          toast.error(t('invoiceAutoSaveError') || 'Error saving the invoice automatically');
         }
       } else {
         console.warn('⚠️ [INVOICE] Invoice NOT saved - missing required data:');
@@ -763,6 +762,18 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
         }
       }
       console.log('💾 [INVOICE] ========== INVOICE SAVING END ==========');
+
+      if (shouldConsumeScan({ ocrSucceeded: true, invoiceTotal, invoiceSaved })) {
+        try {
+          console.log('📈 [UPLOAD] Incrementing scan count after a valid invoice was saved...');
+          await incrementScanCount();
+          console.log('✅ [UPLOAD] Scan count incremented successfully');
+        } catch (error) {
+          console.error('❌ [UPLOAD] Error incrementing scan count:', error);
+        }
+      } else {
+        console.log('⏭️ [UPLOAD] Scan not consumed: invoice was not parsed/saved with a valid total');
+      }
 
       if (successCount > 0 || updatedCount > 0 || skippedCount > 0) {
         const messages = [];

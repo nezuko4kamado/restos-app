@@ -591,7 +591,16 @@
     "september": "Settembre",
     "october": "Ottobre",
     "november": "Novembre",
-    "december": "Dicembre"
+    "december": "Dicembre",
+    "filters": "Filtri",
+    "exportInvoiceNumber": "Numero fattura",
+    "exportSupplier": "Fornitore",
+    "exportDate": "Data",
+    "exportTotal": "Importo totale",
+    "exportStatus": "Stato",
+    "exportPaymentDate": "Data pagamento",
+    "exportNotes": "Note",
+    "exportSheetName": "Fatture"
   },
   "priceComparison": {
     "loadingComparison": "Caricamento confronto prezzi...",
@@ -981,5 +990,35 @@
     "saveError": "Errore nel salvataggio della comparazione",
     "notAuthenticated": "Utente non autenticato. Effettua il login.",
     "confirmDelete": "Eliminare questa comparazione?"
+  },
+  "unknownSupplier": "Fornitore sconosciuto",
+  "invoiceSavedAutomatically": "Fattura salvata automaticamente",
+  "invoiceAutoSaveError": "Errore nel salvataggio automatico della fattura",
+  "total": "Totale",
+  "january": "Gennaio",
+  "february": "Febbraio",
+  "march": "Marzo",
+  "april": "Aprile",
+  "may": "Maggio",
+  "june": "Giugno",
+  "july": "Luglio",
+  "august": "Agosto",
+  "september": "Settembre",
+  "october": "Ottobre",
+  "november": "Novembre",
+  "december": "Dicembre",
+  "invoiceLoadingDialog": {
+    "title": "Elaborazione fattura",
+    "file": "File",
+    "progress": "Avanzamento",
+    "preparing": "Preparazione",
+    "ocr": "OCR",
+    "processing": "Elaborazione",
+    "complete": "Completato",
+    "close": "Chiudi",
+    "starting": "Avvio elaborazione...",
+    "extracting": "Estrazione dati...",
+    "analyzing": "Analisi prodotti...",
+    "saving": "Salvataggio..."
   }
 }

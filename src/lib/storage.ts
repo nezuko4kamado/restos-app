@@ -418,7 +418,7 @@ export const incrementInvoiceCount = async (): Promise<boolean> => {
  */
 export const checkScanLimit = async (): Promise<boolean> => {
   const limits = await getSubscriptionLimits();
-  if (!limits) return true; // Allow if can't fetch limits
+  if (!limits) return false; // Fail closed if limits cannot be read
 
   // -1 means unlimited
   if (limits.scans_limit === -1) return true;

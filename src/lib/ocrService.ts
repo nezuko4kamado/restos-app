@@ -423,17 +423,21 @@ async function extractDataFromImageBase64(imageBase64: string, userId?: string):
 
   try {
     const { data: { session } } = await supabase.auth.getSession()
+    const accessToken = session?.access_token
+    if (!accessToken) {
+      throw new OcrError('api', 'Authentication required for OCR')
+    }
     
     const payload = {
       imageBase64: imageBase64,
-      userId: userId || session?.user?.id || 'anonymous'
+      userId: userId || session?.user?.id
     }
 
     const response = await fetch(EDGE_FUNCTION_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${session?.access_token || ''}`,
+        'Authorization': `Bearer ${accessToken}`,
         'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY || ''
       },
       body: JSON.stringify(payload),

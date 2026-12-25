@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertCircle, TrendingUp, Lock, Zap } from 'lucide-react';
-import { SubscriptionService } from '@/lib/subscriptionService';
+import { PLAN_LIMITS, SubscriptionService } from '@/lib/subscriptionService';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -70,24 +70,10 @@ export function InvoiceUploadWithLimits({
     }
 
     try {
-      // Execute the upload
+      // Execute the upload. Invoice count is incremented once by addInvoice()
+      // after the invoice is actually saved, so this path must not increment again.
       await onConfirm();
-      
-      // Increment counter after successful upload
-      const incremented = await SubscriptionService.incrementInvoiceCount();
-      
-      if (incremented) {
-        // Refresh limits
-        await checkUploadLimits();
-        
-        // Show warning if approaching limit
-        if (usageData) {
-          SubscriptionService.showUsageWarning(
-            usageData.current + 1,
-            usageData.limit
-          );
-        }
-      }
+      await checkUploadLimits();
     } catch (error) {
       console.error('❌ Error during invoice upload:', error);
       throw error;
@@ -235,9 +221,10 @@ export function InvoiceUploadWithLimits({
                 Per continuare a caricare fatture, aggiorna il tuo piano di abbonamento:
               </p>
               <ul className="list-disc list-inside space-y-1 text-sm">
-                <li><strong>Basic:</strong> 50 fatture/mese</li>
-                <li><strong>Pro:</strong> 200 fatture/mese</li>
-                <li><strong>Premium:</strong> Fatture illimitate</li>
+                <li><strong>Free:</strong> {PLAN_LIMITS.free.invoices} invoices/month</li>
+                <li><strong>Basic:</strong> {PLAN_LIMITS.basic.invoices} invoices/month</li>
+                <li><strong>Pro:</strong> {PLAN_LIMITS.pro.invoices} invoices/month</li>
+                <li><strong>Premium:</strong> Unlimited invoices</li>
               </ul>
             </DialogDescription>
           </DialogHeader>

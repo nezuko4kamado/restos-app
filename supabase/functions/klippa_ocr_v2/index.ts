@@ -1,9 +1,52 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.83.0"
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+const ALLOWED_ORIGINS = [
+  'https://restos-app.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:4173',
+  'http://localhost:3000',
+  'capacitor://localhost',
+  'ionic://localhost',
+  'https://localhost',
+]
+
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return false
+  if (ALLOWED_ORIGINS.includes(origin)) return true
+  try {
+    const url = new URL(origin)
+    return url.protocol === 'https:' && url.hostname.endsWith('.vercel.app')
+  } catch {
+    return false
+  }
+}
+
+function corsHeadersFor(req: Request): Record<string, string> {
+  const origin = req.headers.get('Origin') || ''
+  const allowOrigin = isAllowedOrigin(origin) ? origin : ALLOWED_ORIGINS[0]
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  }
+}
+
+async function requireAuthenticatedUser(req: Request): Promise<{ id: string } | null> {
+  const authHeader = req.headers.get('Authorization') || ''
+  if (!authHeader.startsWith('Bearer ')) return null
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  if (!supabaseUrl || !supabaseAnonKey) return null
+
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } },
+  })
+  const { data, error } = await supabase.auth.getUser()
+  if (error || !data.user) return null
+  return { id: data.user.id }
 }
 
 const KLIPPA_API_URL = 'https://dochorizon.klippa.com/api/services/document_capturing/v1/prompt_builder/configurations/resto'
@@ -479,6 +522,7 @@ function extractInvoice(klippaData: any, requestId: string): any {
 
 serve(async (req: Request) => {
   const requestId = crypto.randomUUID().substring(0, 8)
+  const corsHeaders = corsHeadersFor(req)
   
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders })
@@ -487,6 +531,18 @@ serve(async (req: Request) => {
   log(requestId, 'INFO', '🚀 KLIPPA OCR V2 - UPDATED WITH NESTED ORDER_NUMBER FIX')
 
   try {
+    const user = await requireAuthenticatedUser(req)
+    if (!user) {
+      return new Response(JSON.stringify({
+        success: false,
+        error: 'Unauthorized',
+        requestId
+      }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
     const klippaApiKey = Deno.env.get('KLIPPA_API_KEY')
 
     if (!klippaApiKey) {

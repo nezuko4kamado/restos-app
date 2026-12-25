@@ -23,6 +23,7 @@ import { exportSuppliersToExcel, exportSuppliersToPDF } from '@/lib/exportUtils'
 import type { InvoiceDataExtracted } from '@/lib/ocrService';
 import { InvoiceService } from '@/lib/invoiceService';
 import { formatPrice } from '@/lib/currency';
+import { formatInvoiceDate, isInvoicePaid } from '@/lib/invoiceDisplay';
 
 interface SuppliersSectionProps {
   suppliers: Supplier[];
@@ -395,14 +396,14 @@ export default function SuppliersSection({
     try {
       console.log('💳 Toggling payment status for invoice:', invoice.id);
       
-      const newStatus = !invoice.is_paid;
+      const newStatus = !isInvoicePaid(invoice);
       
       if (newStatus) {
         await InvoiceService.markAsPaid(invoice.id);
-        toast.success('✅ Fattura segnata come pagata');
+        toast.success(t('invoiceMarkedPaid'));
       } else {
         await InvoiceService.markAsUnpaid(invoice.id);
-        toast.success('✅ Fattura segnata come non pagata');
+        toast.success(t('invoiceMarkedUnpaid'));
       }
       
       // OPTIMISTIC UPDATE: update local state directly — no full DB reload
@@ -416,7 +417,7 @@ export default function SuppliersSection({
       console.log('✅ Payment status updated (optimistic)');
     } catch (error) {
       console.error('❌ Error toggling payment status:', error);
-      toast.error('Errore nell\'aggiornamento dello stato pagamento');
+      toast.error(t('invoiceUpdateError'));
     }
   };
 
@@ -1037,30 +1038,30 @@ export default function SuppliersSection({
                               <div className="flex flex-col sm:flex-row items-start justify-between gap-2">
                                 <div className="flex-1 min-w-0">
                                   <CardTitle className="text-sm sm:text-base break-words">{invoice.invoice_number || invoice.invoiceNumber}</CardTitle>
-                                  <p className="text-xs sm:text-sm text-slate-600">{invoice.date || invoice.invoice_date}</p>
+                                  <p className="text-xs sm:text-sm text-slate-600">{formatInvoiceDate(invoice.date || invoice.invoice_date, language)}</p>
                                 </div>
                                 <Button
                                   size="sm"
-                                  variant={invoice.is_paid ? "default" : "outline"}
+                                  variant={isInvoicePaid(invoice) ? "default" : "outline"}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleTogglePaymentStatus(invoice);
                                   }}
-                                  className={`w-full sm:w-auto text-xs sm:text-sm min-h-[44px] sm:min-h-[36px] ${
-                                    invoice.is_paid 
+                                  className={`w-full sm:w-auto text-xs sm:text-sm min-h-[44px] ${
+                                    isInvoicePaid(invoice) 
                                       ? 'bg-green-600 hover:bg-green-700 text-white' 
                                       : 'border-orange-500 text-orange-600 hover:bg-orange-50'
                                   }`}
                                 >
-                                  {invoice.is_paid ? (
+                                  {isInvoicePaid(invoice) ? (
                                     <>
                                       <CheckCircle2 className="h-4 w-4 mr-1" />
-                                      Pagato
+                                      {t('paid')}
                                     </>
                                   ) : (
                                     <>
                                       <XCircle className="h-4 w-4 mr-1" />
-                                      Non Pagato
+                                      {t('unpaid')}
                                     </>
                                   )}
                                 </Button>
@@ -1069,11 +1070,11 @@ export default function SuppliersSection({
                             <CardContent>
                               <div className="space-y-2">
                                 <p className="text-xs sm:text-sm break-all">
-                                  <span className="font-medium">Totale:</span> {formatPrice(invoice.total_amount || invoice.total || invoice.amount || 0, currency)}
+                                  <span className="font-medium">{t('total')}:</span> {formatPrice(invoice.total_amount || invoice.total || invoice.amount || 0, currency)}
                                 </p>
                                 {invoice.payment_date && (
                                   <p className="text-xs sm:text-sm">
-                                    <span className="font-medium">Data Pagamento:</span> {invoice.payment_date}
+                                    <span className="font-medium">{t('invoicesSection.paymentDate')}:</span> {formatInvoiceDate(invoice.payment_date, language)}
                                   </p>
                                 )}
                                 {invoice.notes && (
@@ -1088,7 +1089,7 @@ export default function SuppliersSection({
                       ) : (
                         <div className="text-center py-8">
                           <FileText className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-                          <p className="text-sm sm:text-base text-slate-500">Nessuna fattura trovata per questo fornitore</p>
+                          <p className="text-sm sm:text-base text-slate-500">{t('noInvoicesRegistered')}</p>
                         </div>
                       )}
                     </TabsContent>

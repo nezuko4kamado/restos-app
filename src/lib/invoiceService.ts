@@ -1,5 +1,13 @@
 import { supabase } from './supabase';
 import * as XLSX from 'xlsx';
+import {
+  buildInvoiceCsv,
+  buildInvoiceExportRecords,
+  DEFAULT_EXPORT_LABELS,
+  filterInvoicesForExport,
+  type InvoiceExportFilters,
+  type InvoiceExportLabels,
+} from './invoiceExport';
 
 // CRITICAL FIX: Use the correct invoice table name
 const INVOICES_TABLE = 'app_43909_invoices';
@@ -57,6 +65,27 @@ export interface ProductLink {
   invoice_product_name: string;
   catalog_product_id: string;
   created_at: string;
+}
+
+interface LiveProductLinkRow {
+  invoice_id: string;
+  product_id: string;
+  product_name?: string | null;
+  created_at: string;
+}
+
+function mapLiveProductLink(row: LiveProductLinkRow): ProductLink {
+  return {
+    invoice_id: row.invoice_id,
+    invoice_product_name: row.product_name || '',
+    catalog_product_id: row.product_id,
+    created_at: row.created_at,
+  };
+}
+
+async function getAuthenticatedUserId(): Promise<string | null> {
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id ?? null;
 }
 
 export class InvoiceService {
@@ -193,11 +222,15 @@ export class InvoiceService {
   }
 
   static async deleteInvoice(invoiceId: string): Promise<void> {
-    // First delete product links
-    await supabase
-      .from('invoice_product_links')
-      .delete()
-      .eq('invoice_id', invoiceId);
+    // Product-link cleanup is best-effort and must never block invoice deletion.
+    try {
+      await supabase
+        .from('invoice_product_links')
+        .delete()
+        .eq('invoice_id', invoiceId);
+    } catch (linkError) {
+      console.warn('⚠️ invoice_product_links cleanup skipped:', linkError);
+    }
 
     // Then delete the invoice
     const { error } = await supabase
@@ -208,81 +241,38 @@ export class InvoiceService {
     if (error) throw error;
   }
 
-  static async exportToExcel(options: {
-    include_paid?: boolean;
-    include_unpaid?: boolean;
-    suppliers?: string[];
+  static async exportToExcel(options: InvoiceExportFilters & {
+    invoices?: Invoice[];
+    labels?: InvoiceExportLabels;
   }): Promise<Blob> {
-    const filters: InvoiceFilters = {};
-    
-    if (options.suppliers && options.suppliers.length > 0) {
-      filters.supplierNames = options.suppliers;
-    }
-
-    const invoices = await this.getInvoices(filters);
-    
-    // Filter by payment status
-    const filteredInvoices = invoices.filter(inv => {
-      if (options.include_paid === false && inv.is_paid) return false;
-      if (options.include_unpaid === false && !inv.is_paid) return false;
-      return true;
+    const source = options.invoices ?? await this.getInvoices({
+      supplierNames: options.suppliers,
+      dateFrom: options.dateFrom,
+      dateTo: options.dateTo,
     });
-
-    // Prepare data for Excel
-    const excelData = filteredInvoices.map(inv => ({
-      'Numero Fattura': inv.invoice_number,
-      'Fornitore': inv.supplier_name,
-      'Data': inv.date,
-      'Importo Totale': inv.total_amount,
-      'Stato': inv.is_paid ? 'Pagata' : 'Non Pagata',
-      'Data Pagamento': inv.payment_date || '',
-      'Note': inv.notes || ''
-    }));
+    const filteredInvoices = filterInvoicesForExport(source, options);
+    const labels = options.labels ?? DEFAULT_EXPORT_LABELS;
+    const excelData = buildInvoiceExportRecords(filteredInvoices, labels);
 
     const ws = XLSX.utils.json_to_sheet(excelData);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Fatture');
+    XLSX.utils.book_append_sheet(wb, ws, labels.sheetName.slice(0, 31) || 'Invoices');
 
     const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     return new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
 
-  static async exportToCSV(options: {
-    include_paid?: boolean;
-    include_unpaid?: boolean;
-    suppliers?: string[];
+  static async exportToCSV(options: InvoiceExportFilters & {
+    invoices?: Invoice[];
+    labels?: InvoiceExportLabels;
   }): Promise<string> {
-    const filters: InvoiceFilters = {};
-    
-    if (options.suppliers && options.suppliers.length > 0) {
-      filters.supplierNames = options.suppliers;
-    }
-
-    const invoices = await this.getInvoices(filters);
-    
-    const filteredInvoices = invoices.filter(inv => {
-      if (options.include_paid === false && inv.is_paid) return false;
-      if (options.include_unpaid === false && !inv.is_paid) return false;
-      return true;
+    const source = options.invoices ?? await this.getInvoices({
+      supplierNames: options.suppliers,
+      dateFrom: options.dateFrom,
+      dateTo: options.dateTo,
     });
-
-    const headers = ['Numero Fattura', 'Fornitore', 'Data', 'Importo Totale', 'Stato', 'Data Pagamento', 'Note'];
-    const rows = filteredInvoices.map(inv => [
-      inv.invoice_number,
-      inv.supplier_name,
-      inv.date,
-      inv.total_amount.toString(),
-      inv.is_paid ? 'Pagata' : 'Non Pagata',
-      inv.payment_date || '',
-      inv.notes || ''
-    ]);
-
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n');
-
-    return csvContent;
+    const filteredInvoices = filterInvoicesForExport(source, options);
+    return buildInvoiceCsv(filteredInvoices, options.labels ?? DEFAULT_EXPORT_LABELS);
   }
 
   // Product linking methods
@@ -295,10 +285,10 @@ export class InvoiceService {
 
       if (error) {
         console.error('Error fetching product links:', error);
-        throw error;
+        return [];
       }
 
-      return data || [];
+      return ((data || []) as LiveProductLinkRow[]).map(mapLiveProductLink);
     } catch (error) {
       console.error('Error in getProductLinks:', error);
       return [];
@@ -311,42 +301,51 @@ export class InvoiceService {
     catalogProductId: string
   ): Promise<void> {
     try {
-      // Check if link already exists
+      const userId = await getAuthenticatedUserId();
+      if (!userId) {
+        console.warn('⚠️ invoice_product_links skipped: user not authenticated');
+        return;
+      }
+
       const { data: existing } = await supabase
         .from('invoice_product_links')
-        .select('*')
+        .select('id')
         .eq('invoice_id', invoiceId)
-        .eq('invoice_product_name', invoiceProductName)
-        .single();
+        .eq('product_name', invoiceProductName)
+        .maybeSingle();
 
       if (existing) {
-        // Update existing link
         const { error } = await supabase
           .from('invoice_product_links')
           .update({
-            catalog_product_id: catalogProductId,
-            created_at: new Date().toISOString()
+            product_id: catalogProductId,
+            product_name: invoiceProductName,
+            updated_at: new Date().toISOString()
           })
           .eq('invoice_id', invoiceId)
-          .eq('invoice_product_name', invoiceProductName);
+          .eq('product_name', invoiceProductName);
 
-        if (error) throw error;
+        if (error) {
+          console.warn('⚠️ invoice_product_links update skipped:', error.message);
+        }
       } else {
-        // Create new link
         const { error } = await supabase
           .from('invoice_product_links')
           .insert({
+            user_id: userId,
             invoice_id: invoiceId,
-            invoice_product_name: invoiceProductName,
-            catalog_product_id: catalogProductId,
-            created_at: new Date().toISOString()
+            product_id: catalogProductId,
+            product_name: invoiceProductName,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
           });
 
-        if (error) throw error;
+        if (error) {
+          console.warn('⚠️ invoice_product_links insert skipped:', error.message);
+        }
       }
     } catch (error) {
       console.error('Error linking product:', error);
-      throw error;
     }
   }
 
@@ -356,12 +355,13 @@ export class InvoiceService {
         .from('invoice_product_links')
         .delete()
         .eq('invoice_id', invoiceId)
-        .eq('invoice_product_name', invoiceProductName);
+        .eq('product_name', invoiceProductName);
 
-      if (error) throw error;
+      if (error) {
+        console.warn('⚠️ invoice_product_links unlink skipped:', error.message);
+      }
     } catch (error) {
       console.error('Error unlinking product:', error);
-      throw error;
     }
   }
 }

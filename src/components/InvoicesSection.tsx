@@ -28,11 +28,14 @@ import { SampleInvoiceCta } from '@/components/SampleInvoiceCta';
 import { InvoiceService, type Invoice as InvoiceType, type InvoiceFilters } from '@/lib/invoiceService';
 import { getProducts, getSuppliers, updateInvoice, type Product } from '@/lib/storage';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
-import { it } from 'date-fns/locale';
 import { formatPrice } from '@/lib/currency';
 import type { Settings, Supplier } from '@/types';
 import { useLanguage } from '@/lib/i18n';
+import { useAuth } from '@/contexts/AuthContext';
+import { demoInvoices, demoSuppliers } from '@/lib/demoData';
+import { formatInvoiceDate, isInvoicePaid } from '@/lib/invoiceDisplay';
+import { ModernDeleteDialog } from '@/components/ModernDeleteDialog';
+import type { InvoiceExportLabels } from '@/lib/invoiceExport';
 import {
   buildSupplierIndex,
   buildSupplierOptions,
@@ -85,7 +88,8 @@ function normalizeInvoiceItem(raw: any): InvoiceProduct {
 }
 
 export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, onTrySampleInvoice, refreshKey = 0 }: InvoicesSectionProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { isDemoMode } = useAuth();
   const [invoices, setInvoices] = useState<InvoiceType[]>([]);
   const [stats, setStats] = useState({
     total_invoices: 0,
@@ -111,6 +115,8 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(20);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [invoicePendingDelete, setInvoicePendingDelete] = useState<string | null>(null);
 
   // Expansion and linking states
   const [expandedInvoices, setExpandedInvoices] = useState<Set<string>>(new Set());
@@ -131,7 +137,7 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
     loadData();
     // Supplier filtering now happens client-side on the canonical supplier key,
     // so changing it must not trigger another network round-trip.
-  }, [filterStatus, dateFrom, dateTo, refreshKey]);
+  }, [filterStatus, dateFrom, dateTo, refreshKey, isDemoMode]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -147,6 +153,36 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
     try {
       console.log('🔄 InvoicesSection.loadData() called');
       setLoading(true);
+
+      if (isDemoMode) {
+        const mappedDemoInvoices = demoInvoices.map((invoice) => ({
+          id: invoice.id,
+          invoice_number: invoice.invoice_number,
+          supplier_id: invoice.supplier_id,
+          supplier_name: invoice.supplier_name || '',
+          date: invoice.date,
+          total_amount: Number((invoice as { total_amount?: number }).total_amount ?? invoice.amount ?? 0),
+          is_paid: isInvoicePaid(invoice),
+          notes: invoice.notes,
+          items: invoice.items,
+          created_at: invoice.created_at,
+          updated_at: invoice.updated_at,
+        })) as unknown as InvoiceType[];
+        setInvoices(mappedDemoInvoices);
+        setSuppliers(demoSuppliers);
+        const supplierIndex = buildSupplierIndex(demoSuppliers);
+        setSupplierOptions(buildSupplierOptions(mappedDemoInvoices, supplierIndex));
+        setStats({
+          total_invoices: mappedDemoInvoices.length,
+          paid_invoices: mappedDemoInvoices.filter((inv) => inv.is_paid).length,
+          unpaid_invoices: mappedDemoInvoices.filter((inv) => !inv.is_paid).length,
+          total_amount: mappedDemoInvoices.reduce((sum, inv) => sum + (Number(inv.total_amount) || 0), 0),
+          paid_amount: mappedDemoInvoices.filter((inv) => inv.is_paid).reduce((sum, inv) => sum + (Number(inv.total_amount) || 0), 0),
+          unpaid_amount: mappedDemoInvoices.filter((inv) => !inv.is_paid).reduce((sum, inv) => sum + (Number(inv.total_amount) || 0), 0),
+          total_vat: 0,
+        });
+        return;
+      }
       
       const filters: InvoiceFilters = {};
       if (filterStatus !== 'all') {
@@ -323,8 +359,20 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
     }
   };
 
-  const handleDeleteInvoice = async (invoiceId: string) => {
-    if (!confirm(t('invoicesSection.confirmDeleteInvoice'))) return;
+  const handleDeleteInvoice = (invoiceId: string) => {
+    setInvoicePendingDelete(invoiceId);
+  };
+
+  const confirmDeleteInvoice = async () => {
+    if (!invoicePendingDelete) return;
+    const invoiceId = invoicePendingDelete;
+    setInvoicePendingDelete(null);
+
+    if (isDemoMode) {
+      setInvoices((prev) => prev.filter((invoice) => invoice.id !== invoiceId));
+      toast.success(t('invoicesSection.invoiceDeleted'));
+      return;
+    }
 
     try {
       await InvoiceService.deleteInvoice(invoiceId);
@@ -351,18 +399,38 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
     return [...names];
   };
 
+  const getExportLabels = (): InvoiceExportLabels => ({
+    invoiceNumber: t('invoicesSection.exportInvoiceNumber'),
+    supplier: t('invoicesSection.exportSupplier'),
+    date: t('invoicesSection.exportDate'),
+    total: t('invoicesSection.exportTotal'),
+    status: t('invoicesSection.exportStatus'),
+    paymentDate: t('invoicesSection.exportPaymentDate'),
+    notes: t('invoicesSection.exportNotes'),
+    paid: t('invoicesSection.paidStatus'),
+    unpaid: t('invoicesSection.unpaidStatus'),
+    sheetName: t('invoicesSection.exportSheetName'),
+  });
+
   const handleExportExcel = async () => {
     try {
       const blob = await InvoiceService.exportToExcel({
+        invoices: filteredInvoices,
         include_paid: filterStatus !== 'unpaid',
         include_unpaid: filterStatus !== 'paid',
-        suppliers: getExportSupplierNames()
+        suppliers: getExportSupplierNames(),
+        search: searchQuery,
+        month: filterMonth,
+        year: filterYear,
+        dateFrom,
+        dateTo,
+        labels: getExportLabels(),
       });
 
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fatture_${format(new Date(), 'yyyy-MM-dd')}.xlsx`;
+      a.download = `fatture_${new Date().toISOString().slice(0, 10)}.xlsx`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -378,16 +446,23 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
   const handleExportCSV = async () => {
     try {
       const csv = await InvoiceService.exportToCSV({
+        invoices: filteredInvoices,
         include_paid: filterStatus !== 'unpaid',
         include_unpaid: filterStatus !== 'paid',
-        suppliers: getExportSupplierNames()
+        suppliers: getExportSupplierNames(),
+        search: searchQuery,
+        month: filterMonth,
+        year: filterYear,
+        dateFrom,
+        dateTo,
+        labels: getExportLabels(),
       });
 
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fatture_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+      a.download = `fatture_${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -410,13 +485,7 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
     return [];
   };
 
-  const formatDate = (dateString: string) => {
-    try {
-      return format(new Date(dateString), 'dd MMM yyyy', { locale: it });
-    } catch {
-      return dateString;
-    }
-  };
+  const formatDate = (dateString: string) => formatInvoiceDate(dateString, language);
 
   const getVATBadgeColor = (vatRate: number) => {
     if (vatRate === 0) return 'bg-gray-100 text-gray-600 border-gray-300';
@@ -562,7 +631,7 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 overflow-x-hidden max-w-full">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100">{t('invoices')}</h2>
@@ -623,6 +692,23 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
       <Card>
         <CardContent className="p-4">
           <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2 md:hidden">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px] gap-2"
+                onClick={() => setFiltersOpen((open) => !open)}
+                aria-expanded={filtersOpen}
+              >
+                <Filter className="h-4 w-4" />
+                {t('invoicesSection.filters')}
+              </Button>
+              <p className="text-sm font-semibold text-orange-600">
+                {t('invoicesSection.unpaid')}: {formatPrice(filteredStats.unpaid_amount, currency)}
+              </p>
+            </div>
+
+            <div className={`${filtersOpen ? 'block' : 'hidden'} md:block space-y-4`}>
             <div>
               <Label className="text-sm mb-2 block">{t('invoicesSection.searchInvoice')}</Label>
               <div className="relative">
@@ -631,7 +717,7 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
                   placeholder={t('invoicesSection.searchPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
+                  className="pl-10 min-h-[44px]"
                 />
               </div>
             </div>
@@ -758,6 +844,7 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
                 {t('invoicesSection.resetFilters')}
               </Button>
             </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -807,7 +894,7 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
                               variant="ghost"
                               size="sm"
                               onClick={() => toggleInvoiceExpansion(invoice.id)}
-                              className="h-8 w-8 p-0"
+                              className="h-11 w-11 p-0"
                             >
                               {isExpanded ? (
                                 <ChevronUp className="h-4 w-4" />
@@ -898,10 +985,10 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
                             e.stopPropagation();
                             handleTogglePaymentStatus(invoice);
                           }}
-                          className={invoice.is_paid 
+                          className={`min-h-[44px] ${invoice.is_paid 
                             ? 'hover:bg-orange-100 hover:text-orange-600' 
                             : 'hover:bg-green-100 hover:text-green-600'
-                          }
+                          }`}
                         >
                           {invoice.is_paid ? (
                             <>
@@ -922,7 +1009,7 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
                             e.stopPropagation();
                             handleDeleteInvoice(invoice.id);
                           }}
-                          className="hover:bg-red-100 hover:text-red-600"
+                          className="min-h-[44px] min-w-[44px] hover:bg-red-100 hover:text-red-600"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -1095,6 +1182,16 @@ export function InvoicesSection({ settings, onInvoicesChanged, onScanInvoice, on
           </div>
         </DialogContent>
       </Dialog>
+
+      <ModernDeleteDialog
+        isOpen={Boolean(invoicePendingDelete)}
+        onClose={() => setInvoicePendingDelete(null)}
+        onConfirm={confirmDeleteInvoice}
+        title={t('deleteInvoice')}
+        description={t('invoicesSection.confirmDeleteInvoice')}
+        confirmText={t('deleteInvoice')}
+        cancelText={t('cancel')}
+      />
     </div>
   );
 }

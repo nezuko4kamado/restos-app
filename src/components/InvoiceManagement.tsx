@@ -21,6 +21,8 @@ import { InvoiceUploadWithLimits } from '@/components/InvoiceUploadWithLimits';
 import { InvoiceLoadingDialog } from '@/components/InvoiceLoadingDialog';
 import { SupplierConfirmationDialog } from '@/components/SupplierConfirmationDialog';
 import AllInvoicesView from '@/components/AllInvoicesView';
+import { ModernDeleteDialog } from '@/components/ModernDeleteDialog';
+import { formatInvoiceDate } from '@/lib/invoiceDisplay';
 
 // Type for pending invoice data that might have nested structure
 type PendingInvoiceDataType = InvoiceDataExtracted | { invoiceData: InvoiceDataExtracted };
@@ -107,6 +109,8 @@ function InvoiceManagement({
   const [showSupplierConfirmation, setShowSupplierConfirmation] = useState(false);
   const [detectedSupplierName, setDetectedSupplierName] = useState('');
   const [confirmedSupplierName, setConfirmedSupplierName] = useState('');
+  const [confirmedSupplierId, setConfirmedSupplierId] = useState('');
+  const [invoicePendingDelete, setInvoicePendingDelete] = useState<string | null>(null);
   const [pendingInvoiceDataForConfirmation, setPendingInvoiceDataForConfirmation] = useState<InvoiceDataExtracted | null>(null);
 
   // Handle pending invoice from parent
@@ -575,7 +579,7 @@ function InvoiceManagement({
           });
         }
         
-        toast.success(`✅ Fattura elaborata con successo! ${allItems.length} prodotti estratti da ${selectedFiles.length} pagina/e`);
+        toast.success(t('invoiceProcessedSuccess'));
       }
     } catch (error) {
       console.error('❌ Error processing invoice:', error);
@@ -609,7 +613,7 @@ function InvoiceManagement({
         console.log('📞 Supplier phone:', supplierPhone);
         console.log('📧 Supplier email:', supplierEmail);
         
-        await onAddSupplier({
+        const createdSupplier = await onAddSupplier({
           name: confirmedSupName,
           phone: supplierPhone,
           email: supplierEmail,
@@ -618,6 +622,8 @@ function InvoiceManagement({
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         });
+        confirmedSupId = createdSupplier.id;
+        confirmedSupName = createdSupplier.name || confirmedSupName;
         console.log('✅ New supplier created:', confirmedSupName);
       } catch (error) {
         console.error('❌ Error creating supplier:', error);
@@ -628,6 +634,7 @@ function InvoiceManagement({
     }
     
     setConfirmedSupplierName(confirmedSupName);
+    setConfirmedSupplierId(confirmedSupId);
     setShowSupplierConfirmation(false);
     
     console.log('🔍 [SUPPLIER CONFIRMED] Setting confirmed supplier name:', confirmedSupName);
@@ -655,7 +662,7 @@ function InvoiceManagement({
         setNewInvoice(prev => ({ ...prev, amount: amountStr }));
       }
       
-      toast.success(`✅ Fattura elaborata con successo per ${confirmedSupName}! ${extractedItems.length} prodotti estratti`);
+      toast.success(t('invoiceProcessedSuccess'));
     }
   };
 
@@ -664,6 +671,8 @@ function InvoiceManagement({
     setShowSupplierConfirmation(false);
     setPendingInvoiceDataForConfirmation(null);
     setDetectedSupplierName('');
+    setConfirmedSupplierName('');
+    setConfirmedSupplierId('');
     setExtractedData(null);
     setExtractedItems([]);
     setSelectedFiles([]);
@@ -745,8 +754,8 @@ function InvoiceManagement({
     const invoice: Invoice = {
       id: crypto.randomUUID(),
       invoice_number: newInvoice.invoiceNumber,
-      supplier_id: supplierId,
-      supplier_name: supplierName,
+      supplier_id: confirmedSupplierId || supplierId,
+      supplier_name: confirmedSupplierName || supplierName,
       date: newInvoice.date,
       amount: amountValue,
       items: extractedItems.map(item => ({
@@ -797,10 +806,7 @@ function InvoiceManagement({
       });
       setExtractedData(null);
       setExtractedItems([]);
-      const priceUpdateMsg = itemsWithPriceChange.length > 0 
-        ? ` | ${itemsWithPriceChange.length} prezzi aggiornati` 
-        : '';
-      toast.success(`✅ ${t('invoiceAddedSuccess')}${priceUpdateMsg}`);
+      toast.success(`✅ ${t('invoiceAddedSuccess')}`);
       console.log('💾 [SAVE] ===== END SAVE PROCESS (SUCCESS) =====');
     } catch (error) {
       console.error('❌ [ERROR] Errore salvataggio fattura:', error);
@@ -821,10 +827,14 @@ function InvoiceManagement({
   };
 
   const handleDeleteInvoice = (invoiceId: string) => {
-    if (confirm(t('confirmDeleteInvoice'))) {
-      onDeleteInvoice(invoiceId);
-      toast.success(t('invoiceDeleted'));
-    }
+    setInvoicePendingDelete(invoiceId);
+  };
+
+  const confirmDeleteInvoice = () => {
+    if (!invoicePendingDelete) return;
+    onDeleteInvoice(invoicePendingDelete);
+    toast.success(t('invoiceDeleted'));
+    setInvoicePendingDelete(null);
   };
 
   const handleTogglePaymentStatus = async (invoice: Invoice) => {
@@ -881,7 +891,7 @@ function InvoiceManagement({
     invoices.forEach(invoice => {
       const date = new Date(invoice.date);
       const year = date.getFullYear().toString();
-      const month = date.toLocaleDateString('it-IT', { month: 'long' });
+      const month = date.toLocaleDateString(language === 'it' ? 'it-IT' : language === 'en' ? 'en-GB' : language === 'es' ? 'es-ES' : language === 'fr' ? 'fr-FR' : language === 'de' ? 'de-DE' : 'lt-LT', { month: 'long' });
       
       if (!grouped[year]) {
         grouped[year] = {};
@@ -1311,7 +1321,7 @@ function InvoiceManagement({
                                             )}
                                           </div>
                                           <div className="flex items-center gap-3 text-sm text-slate-600">
-                                            <span>{new Date(invoice.date).toLocaleDateString('it-IT')}</span>
+                                            <span>{formatInvoiceDate(invoice.date, language)}</span>
                                             <span className="font-bold text-indigo-600">{formatCurrency(invoice.total_amount || invoice.totalAmount || invoice.amount || 0)}</span>
                                             {invoice.items && invoice.items.length > 0 && (
                                               <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">
@@ -1323,7 +1333,7 @@ function InvoiceManagement({
                                             <p className="text-xs text-slate-500 mt-1 italic">{invoice.notes}</p>
                                           )}
                                         </div>
-                                        <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <div className="flex items-center gap-2">
                                           <Button
                                             variant="ghost"
                                             size="sm"
@@ -1331,7 +1341,7 @@ function InvoiceManagement({
                                               e.stopPropagation();
                                               handleTogglePaymentStatus(invoice);
                                             }}
-                                            className={`hover:scale-105 transition-all ${
+                                            className={`min-h-[44px] min-w-[44px] hover:scale-105 transition-all ${
                                               invoice.isPaid 
                                                 ? 'hover:bg-orange-100 hover:text-orange-600' 
                                                 : 'hover:bg-green-100 hover:text-green-600'
@@ -1351,7 +1361,7 @@ function InvoiceManagement({
                                               e.stopPropagation();
                                               handleDeleteInvoice(invoice.id);
                                             }}
-                                            className="hover:bg-red-100 hover:text-red-600 transition-all"
+                                            className="min-h-[44px] min-w-[44px] hover:bg-red-100 hover:text-red-600 transition-all"
                                             title={t('deleteInvoice')}
                                           >
                                             <Trash2 className="h-4 w-4 text-red-500" />
@@ -1374,6 +1384,16 @@ function InvoiceManagement({
           </div>
         </DialogContent>
       </Dialog>
+
+      <ModernDeleteDialog
+        isOpen={Boolean(invoicePendingDelete)}
+        onClose={() => setInvoicePendingDelete(null)}
+        onConfirm={confirmDeleteInvoice}
+        title={t('deleteInvoice')}
+        description={t('confirmDeleteInvoice')}
+        confirmText={t('deleteInvoice')}
+        cancelText={t('cancel')}
+      />
     </>
   );
 }

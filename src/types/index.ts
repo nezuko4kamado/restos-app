@@ -83,6 +83,15 @@ export interface Invoice {
     custom_product_name?: string;
   }>;
   paid: boolean;
+  is_paid?: boolean;
+  isPaid?: boolean;
+  total_amount?: number;
+  totalAmount?: number;
+  total?: number;
+  notes?: string;
+  payment_date?: string | null;
+  invoice_date?: string;
+  invoiceNumber?: string;
   created_at: string;
   updated_at: string;
   user_id?: string;

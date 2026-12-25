@@ -20,6 +20,9 @@ import { useTranslations, type Language } from '@/lib/i18n';
 import { InvoiceUploadWithLimits } from '@/components/InvoiceUploadWithLimits';
 import { InvoiceLoadingDialog } from '@/components/InvoiceLoadingDialog';
 import { SupplierConfirmationDialog } from '@/components/SupplierConfirmationDialog';
+import { buildOwnBusinessIdentity } from '@/lib/ownBusinessIdentity';
+import { wouldCreateOwnBusinessSupplier } from '@/lib/ocrSupplierResolution';
+import { getSettings } from '@/lib/storage';
 import AllInvoicesView from '@/components/AllInvoicesView';
 import { ModernDeleteDialog } from '@/components/ModernDeleteDialog';
 import { formatInvoiceDate } from '@/lib/invoiceDisplay';
@@ -602,6 +605,13 @@ function InvoiceManagement({
     // If it's a new supplier, create it
     if (isNewSupplier && onAddSupplier) {
       try {
+        const settings = await getSettings();
+        const identity = buildOwnBusinessIdentity(settings.storeName);
+        if (wouldCreateOwnBusinessSupplier(confirmedSupName, identity)) {
+          toast.error(t('supplierConfirm.cannotSaveOwnBusiness'));
+          return;
+        }
+
         console.log('➕ Creating new supplier:', confirmedSupName);
         
         // ✅ FIX: Extract phone, email, address, and vat_number from invoice data
@@ -963,6 +973,15 @@ function InvoiceManagement({
         isOpen={showSupplierConfirmation}
         detectedSupplierName={detectedSupplierName}
         existingSuppliers={suppliers}
+        ocrHints={{
+          name: detectedSupplierName,
+          phone: pendingInvoiceDataForConfirmation?.supplier?.phone,
+          mobile: pendingInvoiceDataForConfirmation?.supplier?.mobile,
+          email: pendingInvoiceDataForConfirmation?.supplier?.email,
+          vat_number: pendingInvoiceDataForConfirmation?.supplier?.vat_number,
+          candidates: pendingInvoiceDataForConfirmation?.supplier_candidates,
+          rawTextHint: pendingInvoiceDataForConfirmation?.raw_text_hint,
+        }}
         onConfirm={handleSupplierConfirmed}
         onCancel={handleSupplierConfirmationCancelled}
       />

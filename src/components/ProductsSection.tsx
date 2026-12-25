@@ -18,6 +18,8 @@ import { useLanguage } from '@/lib/i18n';
 import { addProduct, updateProduct, deleteProduct, addSupplier } from '@/lib/storage';
 import { exportProductsToExcel, exportProductsToPDF } from '@/lib/exportUtils';
 import { findSimilarSupplier } from '@/lib/supplierUtils';
+import { buildOwnBusinessIdentity } from '@/lib/ownBusinessIdentity';
+import { resolveOcrSupplier, wouldCreateOwnBusinessSupplier } from '@/lib/ocrSupplierResolution';
 import PriceChangeIndicator from '@/components/PriceChangeIndicator';
 import { formatPrice } from '@/lib/currency';
 
@@ -389,22 +391,42 @@ export default function ProductsSection({
 
       // Handle supplier and invoice saving
       if (supplierName) {
-        const similarSupplier = findSimilarSupplier(supplierName, suppliers);
+        const identity = buildOwnBusinessIdentity(settings.storeName);
+        const resolution = resolveOcrSupplier(
+          {
+            name: supplierName,
+            candidates: invoiceData?.supplier_candidates,
+            rawTextHint: invoiceData?.raw_text_hint,
+            phone: invoiceData?.supplier?.phone,
+            email: invoiceData?.supplier?.email,
+            vat_number: invoiceData?.supplier?.vat_number,
+          },
+          suppliers,
+          identity
+        );
+        const similarSupplier = resolution.matchedSupplier || findSimilarSupplier(supplierName, suppliers);
         supplierId = similarSupplier?.id;
+        if (similarSupplier) {
+          supplierName = similarSupplier.name;
+        }
 
         if (!supplierId) {
-          const newSupplier = await addSupplier({
-            name: supplierName,
-            contact: '',
-            email: '',
-            phone: '',
-            address: '',
-            notes: t('autoCreatedFromInvoice') || 'Auto-created from invoice upload',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          });
-          setSuppliers([...suppliers, newSupplier]);
-          supplierId = newSupplier.id;
+          if (wouldCreateOwnBusinessSupplier(supplierName, identity) || resolution.flaggedAsOwnBusiness) {
+            toast.error(t('supplierConfirm.cannotSaveOwnBusiness'));
+          } else {
+            const newSupplier = await addSupplier({
+              name: supplierName,
+              contact: '',
+              email: '',
+              phone: '',
+              address: '',
+              notes: t('autoCreatedFromInvoice') || 'Auto-created from invoice upload',
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            });
+            setSuppliers([...suppliers, newSupplier]);
+            supplierId = newSupplier.id;
+          }
         }
 
         setPendingInvoiceData({

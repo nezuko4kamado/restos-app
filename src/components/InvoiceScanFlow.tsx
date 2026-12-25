@@ -8,6 +8,13 @@ import { extractDataFromImage, isOcrError, type InvoiceDataExtracted } from '@/l
 import { useLanguage } from '@/lib/i18n';
 import { addSupplier, batchAddProducts, batchUpdateProducts, updateSupplier, checkScanLimit, incrementScanCount, getSubscriptionLimits } from '@/lib/storage';
 import { findSimilarSupplier } from '@/lib/supplierUtils';
+import { SupplierConfirmationDialog } from '@/components/SupplierConfirmationDialog';
+import { buildOwnBusinessIdentity } from '@/lib/ownBusinessIdentity';
+import {
+  resolveOcrSupplier,
+  wouldCreateOwnBusinessSupplier,
+  type OcrSupplierHints,
+} from '@/lib/ocrSupplierResolution';
 import { formatPrice } from '@/lib/currency';
 import { cn } from '@/lib/utils';
 import { OcrErrorDialog } from '@/components/OcrErrorDialog';
@@ -110,6 +117,13 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
   const [postScanTotal, setPostScanTotal] = useState<number | undefined>(undefined);
   const [postScanPlan, setPostScanPlan] = useState<string>('free');
   const [postScanRemainingScans, setPostScanRemainingScans] = useState<number | null>(null);
+  const [showSupplierConfirmation, setShowSupplierConfirmation] = useState(false);
+  const [detectedSupplierName, setDetectedSupplierName] = useState('');
+  const [confirmHints, setConfirmHints] = useState<OcrSupplierHints>({});
+  const supplierConfirmWaiter = useRef<{
+    resolve: (value: { supplierId: string; supplierName: string; isNewSupplier: boolean }) => void;
+    reject: (reason?: unknown) => void;
+  } | null>(null);
 
   useImperativeHandle(ref, () => ({
     openPicker: () => {
@@ -216,6 +230,9 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
       let supplierMobile = '';
       let supplierEmail = '';
       let supplierAddress = '';
+      let supplierVat = '';
+      let supplierCandidates: string[] = [];
+      let rawTextHint = '';
 
       for (let i = 0; i < uniqueFiles.length; i++) {
         const file = uniqueFiles[i];
@@ -281,6 +298,11 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
           supplierMobile = String(result.data.supplier.mobile || '');
           supplierEmail = String(result.data.supplier.email || '');
           supplierAddress = String(result.data.supplier.address || '');
+          supplierVat = String(result.data.supplier.vat_number || '');
+          supplierCandidates = Array.isArray(result.data.supplier_candidates)
+            ? result.data.supplier_candidates.map((name) => String(name))
+            : [];
+          rawTextHint = typeof result.data.raw_text_hint === 'string' ? result.data.raw_text_hint : '';
 
           console.log('📞 [SUPPLIER CONTACT] ===== EXTRACTED SUPPLIER CONTACT INFO =====');
           console.log('📞 [SUPPLIER CONTACT] Name:', supplierName);
@@ -351,46 +373,89 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
       ocrCompleted = true;
 
       if (supplierName) {
-        const similarSupplier = findSimilarSupplier(
-          supplierName,
-          suppliers,
-          80,
-          supplierEmail || undefined,
-          supplierPhone || undefined
-        );
+        const identity = buildOwnBusinessIdentity(settings.storeName);
+        const ocrHints: OcrSupplierHints = {
+          name: supplierName,
+          phone: supplierPhone,
+          mobile: supplierMobile,
+          email: supplierEmail,
+          vat_number: supplierVat,
+          candidates: supplierCandidates,
+          rawTextHint,
+        };
+        const resolution = resolveOcrSupplier(ocrHints, suppliers, identity);
 
-        if (similarSupplier) {
-          supplierId = similarSupplier.id;
+        let confirmedSupplierId = resolution.matchedSupplier?.id || '';
+        let confirmedSupplierName = resolution.matchedSupplier?.name || supplierName;
+        let confirmedIsNew = !resolution.matchedSupplier;
 
-          const needsUpdate =
-            (!similarSupplier.phone && supplierPhone) ||
-            (!similarSupplier.mobile && supplierMobile) ||
-            (!similarSupplier.email && supplierEmail) ||
-            (!similarSupplier.address && supplierAddress);
+        if (resolution.needsConfirmation) {
+          setDetectedSupplierName(supplierName);
+          setConfirmHints(ocrHints);
+          setUploading(false);
+          setShowSupplierConfirmation(true);
 
-          if (needsUpdate) {
-            const supplierUpdates: Partial<Supplier> = {};
-            if (!similarSupplier.phone && supplierPhone) supplierUpdates.phone = supplierPhone;
-            if (!similarSupplier.mobile && supplierMobile) supplierUpdates.mobile = supplierMobile;
-            if (!similarSupplier.email && supplierEmail) supplierUpdates.email = supplierEmail;
-            if (!similarSupplier.address && supplierAddress) supplierUpdates.address = supplierAddress;
+          try {
+            const choice = await new Promise<{ supplierId: string; supplierName: string; isNewSupplier: boolean }>((resolve, reject) => {
+              supplierConfirmWaiter.current = { resolve, reject };
+            });
+            confirmedSupplierId = choice.supplierId;
+            confirmedSupplierName = choice.supplierName;
+            confirmedIsNew = choice.isNewSupplier;
+          } catch {
+            toast.info(t('supplierConfirm.scanCancelled'));
+            return;
+          } finally {
+            setShowSupplierConfirmation(false);
+            supplierConfirmWaiter.current = null;
+            setUploading(true);
+          }
+        }
 
-            await updateSupplier(similarSupplier.id, supplierUpdates);
-            setSuppliers(suppliers.map(s =>
-              s.id === similarSupplier.id
-                ? { ...s, ...supplierUpdates }
-                : s
-            ));
+        if (confirmedSupplierId) {
+          supplierId = confirmedSupplierId;
+          supplierName = confirmedSupplierName;
+          const similarSupplier = suppliers.find((supplier) => supplier.id === confirmedSupplierId)
+            || findSimilarSupplier(confirmedSupplierName, suppliers, 80, supplierEmail || undefined, supplierPhone || undefined);
+
+          if (similarSupplier) {
+            const canCopyContact = !resolution.flaggedAsOwnBusiness;
+            const needsUpdate = canCopyContact && (
+              (!similarSupplier.phone && supplierPhone) ||
+              (!similarSupplier.mobile && supplierMobile) ||
+              (!similarSupplier.email && supplierEmail) ||
+              (!similarSupplier.address && supplierAddress)
+            );
+
+            if (needsUpdate) {
+              const supplierUpdates: Partial<Supplier> = {};
+              if (!similarSupplier.phone && supplierPhone) supplierUpdates.phone = supplierPhone;
+              if (!similarSupplier.mobile && supplierMobile) supplierUpdates.mobile = supplierMobile;
+              if (!similarSupplier.email && supplierEmail) supplierUpdates.email = supplierEmail;
+              if (!similarSupplier.address && supplierAddress) supplierUpdates.address = supplierAddress;
+
+              await updateSupplier(similarSupplier.id, supplierUpdates);
+              setSuppliers(suppliers.map(s =>
+                s.id === similarSupplier.id
+                  ? { ...s, ...supplierUpdates }
+                  : s
+              ));
+            }
+
+            toast.info(`${t('supplierRecognized') || 'Supplier recognized'}: ${similarSupplier.name}`, { duration: 3000 });
+          }
+        } else if (confirmedIsNew) {
+          if (wouldCreateOwnBusinessSupplier(confirmedSupplierName, identity)) {
+            toast.error(t('supplierConfirm.cannotSaveOwnBusiness'));
+            return;
           }
 
-          toast.info(`${t('supplierRecognized') || 'Supplier recognized'}: ${similarSupplier.name}`, { duration: 3000 });
-        } else {
           const newSupplierData = {
-            name: supplierName,
-            phone: supplierPhone,
-            mobile: supplierMobile,
-            email: supplierEmail,
-            address: supplierAddress,
+            name: confirmedSupplierName,
+            phone: resolution.flaggedAsOwnBusiness ? '' : supplierPhone,
+            mobile: resolution.flaggedAsOwnBusiness ? '' : supplierMobile,
+            email: resolution.flaggedAsOwnBusiness ? '' : supplierEmail,
+            address: resolution.flaggedAsOwnBusiness ? '' : supplierAddress,
             products: [],
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
@@ -399,6 +464,7 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
           const newSupplier = await addSupplier(newSupplierData);
           setSuppliers([...suppliers, newSupplier]);
           supplierId = newSupplier.id;
+          supplierName = newSupplier.name || confirmedSupplierName;
           toast.success(`${t('supplierAdded') || 'Supplier added'}: ${supplierName}`);
         }
       }
@@ -858,7 +924,7 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
       event.target.value = '';
       console.log('🚀 [UPLOAD] ========== END UPLOAD ==========');
     }
-  }, [products, suppliers, settings.country, settings.defaultCurrency, t, setProducts, setSuppliers, onSaveInvoiceRequest, onScanComplete]);
+  }, [products, suppliers, settings.country, settings.defaultCurrency, settings.storeName, t, setProducts, setSuppliers, onSaveInvoiceRequest, onScanComplete]);
 
 
 
@@ -977,6 +1043,20 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
         onRetry={() => {
           setOcrErrorOpen(false);
           fileInputRef.current?.click();
+        }}
+      />
+
+      <SupplierConfirmationDialog
+        isOpen={showSupplierConfirmation}
+        detectedSupplierName={detectedSupplierName}
+        existingSuppliers={suppliers}
+        ocrHints={confirmHints}
+        storeName={settings.storeName}
+        onConfirm={(supplierId, supplierName, isNewSupplier) => {
+          supplierConfirmWaiter.current?.resolve({ supplierId, supplierName, isNewSupplier });
+        }}
+        onCancel={() => {
+          supplierConfirmWaiter.current?.reject(new Error('cancelled'));
         }}
       />
 

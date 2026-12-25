@@ -298,6 +298,60 @@ function extractSupplier(klippaData: any, requestId: string): any {
   }
 }
 
+function pushCandidate(candidates: string[], value: unknown) {
+  const name = String(value || '').replace(/\s+/g, ' ').trim()
+  if (!name || name.length < 2) return
+  if (candidates.some((existing) => existing.toLowerCase() === name.toLowerCase())) return
+  candidates.push(name)
+}
+
+function collectAddressNames(candidates: string[], addr: any) {
+  if (!addr || typeof addr !== 'object') return
+  pushCandidate(candidates, addr.company_name)
+  pushCandidate(candidates, addr.supplier_name)
+  pushCandidate(candidates, addr.customer_name)
+  pushCandidate(candidates, addr.name)
+}
+
+function extractSupplierCandidates(klippaData: any, requestId: string): string[] {
+  const pb = klippaData.data?.components?.prompt_builder || {}
+  const candidates: string[] = []
+
+  pushCandidate(candidates, pb.supplier_name)
+  pushCandidate(candidates, pb.company_name)
+  pushCandidate(candidates, pb.vendor_name)
+  pushCandidate(candidates, pb.merchant_name)
+  pushCandidate(candidates, pb.customer_name)
+  pushCandidate(candidates, pb.buyer_name)
+  pushCandidate(candidates, pb.client_name)
+
+  collectAddressNames(candidates, pb.supplier_address)
+  collectAddressNames(candidates, pb.company_address)
+  collectAddressNames(candidates, pb.customer_address)
+  collectAddressNames(candidates, pb.buyer_address)
+  collectAddressNames(candidates, pb.billing_address)
+
+  log(requestId, 'INFO', `🏷️ Supplier candidates: ${JSON.stringify(candidates)}`)
+  return candidates
+}
+
+function extractRawTextHint(klippaData: any): string {
+  const pb = klippaData.data?.components?.prompt_builder || {}
+  const parts: string[] = []
+  const rawText = pb.raw_text || pb.text || pb.ocr_text || ''
+  if (typeof rawText === 'string' && rawText.trim()) {
+    parts.push(rawText.trim())
+  }
+
+  for (const key of Object.keys(pb)) {
+    if (typeof pb[key] === 'string' && pb[key].trim()) {
+      parts.push(pb[key].trim())
+    }
+  }
+
+  return parts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 2500)
+}
+
 function extractInvoice(klippaData: any, requestId: string): any {
   const pb = klippaData.data?.components?.prompt_builder || {}
   
@@ -592,6 +646,8 @@ serve(async (req: Request) => {
 
     const products = extractProducts(klippaData, requestId)
     const supplier = extractSupplier(klippaData, requestId)
+    const supplierCandidates = extractSupplierCandidates(klippaData, requestId)
+    const rawTextHint = extractRawTextHint(klippaData)
     const invoice = extractInvoice(klippaData, requestId)
 
     const processingTime = Math.round((Date.now() - startTime) / 1000)
@@ -608,6 +664,8 @@ serve(async (req: Request) => {
         invoice_number: invoice.invoice_number,
         date: invoice.date,
         supplier,
+        supplier_candidates: supplierCandidates,
+        raw_text_hint: rawTextHint,
         products,
         total_amount: invoice.total_amount,
         currency: invoice.currency,

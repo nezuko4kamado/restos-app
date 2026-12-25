@@ -2,45 +2,54 @@
  * Utility functions for supplier name normalization and matching
  */
 
+const LEGAL_SUFFIXES = new Set([
+  'SL',
+  'SRL',
+  'SPA',
+  'SAS',
+  'SNC',
+  'SA',
+  'LTD',
+  'LIMITED',
+  'INC',
+  'INCORPORATED',
+  'CORP',
+  'CORPORATION',
+  'LLC',
+  'GMBH',
+  'AG',
+  'BV',
+  'NV',
+  'PLC',
+]);
+
 /**
- * Normalize supplier name by removing common legal suffixes and formatting
+ * Normalize supplier name by removing accents, punctuation, and legal suffixes.
  */
 export const normalizeSupplierName = (name: string): string => {
   if (!name) return '';
-  
-  let normalized = name.trim().toUpperCase();
-  
-  // Remove common legal entity suffixes
-  const suffixes = [
-    'S.A.',
-    'S.L.',
-    'S.R.L.',
-    'S.P.A.',
-    'S.A.S.',
-    'S.N.C.',
-    'LTD',
-    'LIMITED',
-    'INC',
-    'INCORPORATED',
-    'CORP',
-    'CORPORATION',
-    'LLC',
-    'L.L.C.',
-    'GMBH',
-    'AG',
-  ];
-  
-  for (const suffix of suffixes) {
-    // Remove suffix with or without comma
-    normalized = normalized
-      .replace(new RegExp(`,?\\s*${suffix.replace(/\./g, '\\.')}$`, 'i'), '')
-      .trim();
+
+  const normalized = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/\bS\s*\.\s*R\s*\.\s*L\s*\.?/g, ' SRL ')
+    .replace(/\bS\s*\.\s*P\s*\.\s*A\s*\.?/g, ' SPA ')
+    .replace(/\bS\s*\.\s*A\s*\.\s*S\s*\.?/g, ' SAS ')
+    .replace(/\bS\s*\.\s*N\s*\.\s*C\s*\.?/g, ' SNC ')
+    .replace(/\bS\s*\.\s*L\s*\.?/g, ' SL ')
+    .replace(/\bS\s*\.\s*A\s*\.?/g, ' SA ')
+    .replace(/\bL\s*\.\s*L\s*\.\s*C\s*\.?/g, ' LLC ')
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const tokens = normalized.split(' ').filter(Boolean);
+  while (tokens.length > 1 && LEGAL_SUFFIXES.has(tokens[tokens.length - 1])) {
+    tokens.pop();
   }
-  
-  // Remove extra spaces
-  normalized = normalized.replace(/\s+/g, ' ');
-  
-  return normalized;
+
+  return tokens.join(' ');
 };
 
 /**

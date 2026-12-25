@@ -17,8 +17,9 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { Globe, Bell, MessageSquare, Palette, Save, Trash2, AlertTriangle } from 'lucide-react';
+import { Globe, Bell, MessageSquare, Palette, Save, Trash2, AlertTriangle, Store } from 'lucide-react';
 import { getSettings, saveSettings } from '@/lib/storage';
+import { loadOwnBusinessExtras, saveOwnBusinessExtras } from '@/lib/ownBusinessIdentity';
 import type { Settings } from '@/types';
 import { useLanguage, type Language } from '@/lib/i18n';
 import { getDefaultTemplates } from '@/lib/messageTemplates';
@@ -64,12 +65,20 @@ export function SettingsSection({ settings, onSettingsUpdate }: SettingsSectionP
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteConfirmWord, setDeleteConfirmWord] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [businessVat, setBusinessVat] = useState('');
+  const [businessPhone, setBusinessPhone] = useState('');
 
   // ✅ Apply settings to DOM on mount and whenever settings prop changes
   useEffect(() => {
     setLocalSettings(settings);
     applySettingsToDOM(settings);
   }, [settings]);
+
+  useEffect(() => {
+    const extras = loadOwnBusinessExtras();
+    setBusinessVat(extras.vatNumber);
+    setBusinessPhone(extras.phone);
+  }, []);
 
   // ✅ Sync localSettings.language with the actual i18n language
   // This fixes the bug where the language selector shows "Italiano" even when
@@ -325,9 +334,31 @@ export function SettingsSection({ settings, onSettingsUpdate }: SettingsSectionP
     });
   };
 
+  const handleSaveStoreName = async () => {
+    const trimmedName = (localSettings.storeName || '').trim();
+    if (!trimmedName) {
+      toast.error(t('settingsSection.storeNameCannotBeEmpty'));
+      return;
+    }
+    const updatedSettings = { ...localSettings, storeName: trimmedName };
+    setLocalSettings(updatedSettings);
+    try {
+      await saveSettings(updatedSettings);
+      saveOwnBusinessExtras({ vatNumber: businessVat, phone: businessPhone });
+      if (onSettingsUpdate) {
+        onSettingsUpdate(updatedSettings);
+      }
+      toast.success(t('settingsSection.storeNameUpdated'));
+    } catch (error) {
+      console.error('Error saving store name:', error);
+      toast.error(t('settingsSection.errorSavingSettings'));
+    }
+  };
+
   const handleSaveAllSettings = async () => {
     setIsSaving(true);
     try {
+      saveOwnBusinessExtras({ vatNumber: businessVat, phone: businessPhone });
       await saveSettings(localSettings);
       
       // ✅ Apply all settings to DOM when saving
@@ -421,6 +452,57 @@ export function SettingsSection({ settings, onSettingsUpdate }: SettingsSectionP
           </div>
         </CardHeader>
         <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+          <div className="space-y-2">
+            <Label htmlFor="storeName" className="text-sm sm:text-base font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2">
+              <Store className="h-4 w-4" />
+              {t('settingsSection.storeName')}
+            </Label>
+            <Input
+              id="storeName"
+              value={localSettings.storeName || ''}
+              onChange={(e) => setLocalSettings({ ...localSettings, storeName: e.target.value })}
+              placeholder={t('settingsSection.storeNamePlaceholder')}
+              maxLength={80}
+              className="w-full min-h-[44px] border-2 border-purple-100 dark:border-purple-800"
+            />
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              {t('settingsSection.storeNameOcrHint')}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="businessVat" className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  {t('settingsSection.businessVat')}
+                </Label>
+                <Input
+                  id="businessVat"
+                  value={businessVat}
+                  onChange={(e) => setBusinessVat(e.target.value)}
+                  placeholder={t('settingsSection.businessVatPlaceholder')}
+                  className="w-full min-h-[44px] border-2 border-purple-100 dark:border-purple-800"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="businessPhone" className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  {t('settingsSection.businessPhone')}
+                </Label>
+                <Input
+                  id="businessPhone"
+                  value={businessPhone}
+                  onChange={(e) => setBusinessPhone(e.target.value)}
+                  placeholder={t('settingsSection.businessPhonePlaceholder')}
+                  className="w-full min-h-[44px] border-2 border-purple-100 dark:border-purple-800"
+                />
+              </div>
+            </div>
+            <Button
+              type="button"
+              onClick={handleSaveStoreName}
+              className="w-full sm:w-auto min-h-[44px]"
+            >
+              {t('settingsSection.saveStoreName')}
+            </Button>
+          </div>
+
           {/* Country - Hidden: users can change currency directly */}
           {/* <div className="space-y-2">
             <Label htmlFor="country" className="text-sm sm:text-base font-semibold text-gray-700 dark:text-gray-300">

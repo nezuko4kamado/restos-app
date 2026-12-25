@@ -652,7 +652,10 @@
     "whitelist": "Lista Blanca",
     "productsCount": "Productos:",
     "averagePriceLabel": "Precio Promedio:",
-    "totalValueLabel": "Valor Total:"
+    "totalValueLabel": "Valor Total:",
+    "unknownSupplier": "Proveedor desconocido",
+    "noSupplierData": "Aún no hay proveedores para analizar. Añade productos para ver la comparación.",
+    "refreshData": "Actualizar datos"
   },
   "general": "General",
   "appearance": "Apariencia",
@@ -745,7 +748,7 @@
   "mostExpensiveProduct": "Producto Más Caro",
   "avgInvoiceAmount": "Promedio Factura",
   "recoverLastOrder": "Recuperar Último Pedido",
-  "savedComparisons": "📊 Comparaciones Guardadas",
+  "savedComparisons": "Comparaciones Guardadas",
   "noSavedComparisons": "No hay comparaciones guardadas",
   "goToProductsToCompare": "Ve a la sección Productos y haz clic en el icono 🔗 para crear una comparación",
   "confirmDelete": "¿Estás seguro?",
@@ -952,5 +955,25 @@
     "itemsTitle": "Artículos extraídos",
     "qty": "Cant. {quantity}",
     "total": "Total de la factura"
+  },
+  "refresh": "Actualizar",
+  "savedOn": "Guardado el",
+  "savedComparison": {
+    "product1": "Producto 1",
+    "product2": "Producto 2",
+    "unknownSupplier": "Proveedor desconocido",
+    "defaultUnit": "unidad",
+    "difference": "Diferencia",
+    "samePrice": "Mismo precio",
+    "deleteComparison": "Eliminar comparación",
+    "loading": "Cargando comparaciones...",
+    "loadError": "Error al cargar las comparaciones",
+    "deleted": "Comparación eliminada correctamente",
+    "deleteError": "Error al eliminar la comparación",
+    "productsNotFound": "Productos no encontrados (puede que se hayan eliminado)",
+    "created": "Comparación creada correctamente",
+    "saveError": "Error al guardar la comparación",
+    "notAuthenticated": "Inicia sesión para gestionar las comparaciones.",
+    "confirmDelete": "¿Eliminar esta comparación?"
   }
 }

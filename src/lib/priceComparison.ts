@@ -30,26 +30,223 @@ export interface SupplierRecommendation {
   savings_percent: number;
 }
 
-export class PriceComparisonService {
-  /**
-   * Get supplier name by ID
-   */
-  private static async getSupplierName(supplierId: string, suppliersMap: Map<string, string>): Promise<string> {
-    if (suppliersMap.has(supplierId)) {
-      return suppliersMap.get(supplierId)!;
+export interface SupplierComparisonSummary {
+  supplier_name: string;
+  product_count: number;
+  average_price: number;
+  total_value: number;
+  is_whitelisted: boolean;
+}
+
+export interface CatalogSupplier {
+  id: string;
+  name: string;
+  is_whitelisted?: boolean;
+}
+
+const UNKNOWN_SUPPLIER = 'Unknown supplier';
+
+function toNumber(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function supplierLookup(suppliers: CatalogSupplier[]) {
+  const names = new Map<string, string>();
+  const whitelist = new Set<string>();
+
+  suppliers.forEach((supplier) => {
+    names.set(supplier.id, supplier.name);
+    if (supplier.is_whitelisted) {
+      whitelist.add(supplier.id);
     }
-    return 'Fornitore Sconosciuto';
+  });
+
+  return { names, whitelist };
+}
+
+function latestProductPerSupplier(group: Product[]): Product[] {
+  const bySupplier = new Map<string, Product>();
+
+  group.forEach((product) => {
+    const supplierId = product.supplier_id || '';
+    const existing = bySupplier.get(supplierId);
+    if (!existing) {
+      bySupplier.set(supplierId, product);
+      return;
+    }
+
+    const existingTime = new Date(existing.updated_at || existing.created_at || 0).getTime();
+    const nextTime = new Date(product.updated_at || product.created_at || 0).getTime();
+    if (nextTime >= existingTime) {
+      bySupplier.set(supplierId, product);
+    }
+  });
+
+  return Array.from(bySupplier.values());
+}
+
+export function buildPriceComparisons(
+  products: Product[],
+  suppliers: CatalogSupplier[],
+  minDifferencePercent: number = 5,
+  limit: number = 50,
+  unknownSupplierName: string = UNKNOWN_SUPPLIER
+): PriceComparisonResult[] {
+  if (!products.length) return [];
+
+  const { names, whitelist } = supplierLookup(suppliers);
+  const productGroups = new Map<string, Product[]>();
+
+  products.forEach((product) => {
+    const key = product.name.toLowerCase().trim();
+    if (!key) return;
+    const group = productGroups.get(key) || [];
+    group.push(product);
+    productGroups.set(key, group);
+  });
+
+  const comparisons: PriceComparisonResult[] = [];
+
+  for (const group of productGroups.values()) {
+    const uniqueSupplierProducts = latestProductPerSupplier(group);
+    if (uniqueSupplierProducts.length < 2) continue;
+
+    const supplierPrices = uniqueSupplierProducts.map((product) => ({
+      supplier_id: product.supplier_id || '',
+      supplier_name: names.get(product.supplier_id) || unknownSupplierName,
+      price: toNumber(product.price),
+      last_updated: product.updated_at || product.created_at,
+      is_available: true,
+      is_whitelisted: whitelist.has(product.supplier_id),
+    }));
+
+    const prices = supplierPrices.map((entry) => entry.price);
+    const bestPrice = Math.min(...prices);
+    const worstPrice = Math.max(...prices);
+    const priceDiff = worstPrice - bestPrice;
+    const diffPercent = bestPrice > 0 ? (priceDiff / bestPrice) * 100 : 0;
+
+    if (diffPercent >= minDifferencePercent) {
+      comparisons.push({
+        product_id: uniqueSupplierProducts[0].id,
+        product_name: uniqueSupplierProducts[0].name,
+        ean_code: uniqueSupplierProducts[0].ean_code,
+        suppliers: supplierPrices,
+        best_price: bestPrice,
+        worst_price: worstPrice,
+        price_difference: priceDiff,
+        potential_savings: priceDiff,
+      });
+    }
   }
 
-  /**
-   * Compare prices across suppliers for a specific product
-   */
+  comparisons.sort((a, b) => b.potential_savings - a.potential_savings);
+  return comparisons.slice(0, limit);
+}
+
+export function buildSupplierRecommendations(
+  comparisons: PriceComparisonResult[],
+  minSavingsPercent: number = 10,
+  limit: number = 20
+): SupplierRecommendation[] {
+  const recommendations: SupplierRecommendation[] = [];
+
+  for (const comparison of comparisons) {
+    const currentSupplier = comparison.suppliers.find((supplier) => supplier.price === comparison.worst_price);
+    const recommendedSupplier = comparison.suppliers.find((supplier) => supplier.price === comparison.best_price);
+
+    if (!currentSupplier || !recommendedSupplier) continue;
+    if (currentSupplier.supplier_id === recommendedSupplier.supplier_id) continue;
+
+    const savings = currentSupplier.price - recommendedSupplier.price;
+    const savingsPercent = currentSupplier.price > 0 ? (savings / currentSupplier.price) * 100 : 0;
+
+    if (savingsPercent >= minSavingsPercent) {
+      recommendations.push({
+        product_id: comparison.product_id,
+        product_name: comparison.product_name,
+        current_supplier: currentSupplier.supplier_name,
+        current_price: currentSupplier.price,
+        recommended_supplier: recommendedSupplier.supplier_name,
+        recommended_price: recommendedSupplier.price,
+        savings,
+        savings_percent: savingsPercent,
+      });
+    }
+  }
+
+  recommendations.sort((a, b) => b.savings - a.savings);
+  return recommendations.slice(0, limit);
+}
+
+export function buildSupplierComparison(
+  products: Product[],
+  suppliers: CatalogSupplier[],
+  unknownSupplierName: string = UNKNOWN_SUPPLIER
+): SupplierComparisonSummary[] {
+  if (!products.length) return [];
+
+  const suppliersMap = new Map<string, { name: string; is_whitelisted: boolean }>();
+  suppliers.forEach((supplier) => {
+    suppliersMap.set(supplier.id, {
+      name: supplier.name,
+      is_whitelisted: Boolean(supplier.is_whitelisted),
+    });
+  });
+
+  const supplierMap = new Map<string, { prices: number[]; count: number; supplier_id: string }>();
+
+  products.forEach((product) => {
+    const supplierInfo = suppliersMap.get(product.supplier_id);
+    const supplierName = supplierInfo?.name || unknownSupplierName;
+
+    if (!supplierMap.has(supplierName)) {
+      supplierMap.set(supplierName, { prices: [], count: 0, supplier_id: product.supplier_id });
+    }
+
+    const data = supplierMap.get(supplierName)!;
+    data.prices.push(toNumber(product.price));
+    data.count++;
+  });
+
+  const comparison = Array.from(supplierMap.entries()).map(([name, data]) => {
+    const totalValue = data.prices.reduce((sum, price) => sum + price, 0);
+    const supplierInfo = suppliersMap.get(data.supplier_id);
+
+    return {
+      supplier_name: name,
+      product_count: data.count,
+      average_price: data.count > 0 ? totalValue / data.count : 0,
+      total_value: totalValue,
+      is_whitelisted: supplierInfo?.is_whitelisted || false,
+    };
+  });
+
+  comparison.sort((a, b) => b.total_value - a.total_value);
+  return comparison;
+}
+
+export function calculateSavingsFromRecommendations(recommendations: SupplierRecommendation[]) {
+  const totalSavings = recommendations.reduce((sum, recommendation) => sum + recommendation.savings, 0);
+  return {
+    total_savings: totalSavings,
+    savings_by_switching: totalSavings,
+    number_of_products: recommendations.length,
+  };
+}
+
+export function priceDifferencePercent(bestPrice: number, worstPrice: number): number {
+  if (bestPrice <= 0) return 0;
+  return ((worstPrice - bestPrice) / bestPrice) * 100;
+}
+
+export class PriceComparisonService {
   static async compareProductPrices(productName: string): Promise<PriceComparisonResult | null> {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return null;
 
-      // Get products
       const { data: products, error: productsError } = await supabase
         .from('products')
         .select('*')
@@ -59,336 +256,63 @@ export class PriceComparisonService {
       if (productsError) throw productsError;
       if (!products || products.length === 0) return null;
 
-      // Get suppliers to map ID to name and check whitelist status
       const { data: suppliers } = await supabase
         .from('suppliers')
         .select('id, name, is_whitelisted')
         .eq('user_id', user.id);
 
-      const suppliersMap = new Map<string, string>();
-      const whitelistedSuppliers = new Set<string>();
-      
-      (suppliers || []).forEach(s => {
-        suppliersMap.set(s.id, s.name);
-        if (s.is_whitelisted) {
-          whitelistedSuppliers.add(s.id);
-        }
-      });
-
-      // Group by product name and collect supplier prices
-      const supplierPrices = products.map(p => ({
-        supplier_id: p.supplier_id || '',
-        supplier_name: suppliersMap.get(p.supplier_id) || 'Fornitore Sconosciuto',
-        price: p.price,
-        last_updated: p.updated_at || p.created_at,
-        is_available: true,
-        is_whitelisted: whitelistedSuppliers.has(p.supplier_id),
-      }));
-
-      if (supplierPrices.length === 0) return null;
-
-      const prices = supplierPrices.map(sp => sp.price);
-      const bestPrice = Math.min(...prices);
-      const worstPrice = Math.max(...prices);
-
-      return {
-        product_id: products[0].id,
-        product_name: products[0].name,
-        ean_code: products[0].ean_code,
-        suppliers: supplierPrices,
-        best_price: bestPrice,
-        worst_price: worstPrice,
-        price_difference: worstPrice - bestPrice,
-        potential_savings: worstPrice - bestPrice,
-      };
+      const comparisons = buildPriceComparisons(products as Product[], (suppliers || []) as CatalogSupplier[], 0, 1);
+      return comparisons[0] || null;
     } catch (error) {
       console.error('❌ Error comparing product prices:', error);
       return null;
     }
   }
 
-  /**
-   * Get all products with price differences across suppliers
-   */
   static async getProductsWithPriceDifferences(
     minDifferencePercent: number = 5,
     limit: number = 20
   ): Promise<PriceComparisonResult[]> {
     try {
-      console.log('🔍 PriceComparisonService.getProductsWithPriceDifferences called');
-      
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        console.log('⚠️ No user logged in');
-        return [];
-      }
-
-      console.log('👤 User ID:', user.id);
-
-      // Get products
-      const { data: products, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('name');
-
-      if (error) {
-        console.error('❌ Error fetching products:', error);
-        throw error;
-      }
-      
-      console.log('📦 Fetched products:', products?.length || 0);
-      
-      if (!products || products.length === 0) {
-        console.log('⚠️ No products found');
-        return [];
-      }
-
-      // Get suppliers to map ID to name and check whitelist status
-      const { data: suppliers } = await supabase
-        .from('suppliers')
-        .select('id, name, is_whitelisted')
-        .eq('user_id', user.id);
-
-      console.log('👥 Fetched suppliers:', suppliers?.length || 0);
-
-      const suppliersMap = new Map<string, string>();
-      const whitelistedSuppliers = new Set<string>();
-      
-      (suppliers || []).forEach(s => {
-        suppliersMap.set(s.id, s.name);
-        if (s.is_whitelisted) {
-          whitelistedSuppliers.add(s.id);
-        }
-      });
-
-      // Group products by name (case-insensitive)
-      const productGroups = new Map<string, typeof products>();
-      products.forEach(p => {
-        const key = p.name.toLowerCase().trim();
-        if (!productGroups.has(key)) {
-          productGroups.set(key, []);
-        }
-        productGroups.get(key)!.push(p);
-      });
-
-      console.log('📊 Product groups:', productGroups.size);
-
-      // Find products with multiple suppliers and price differences
-      const comparisons: PriceComparisonResult[] = [];
-
-      for (const [, group] of productGroups) {
-        if (group.length < 2) continue; // Need at least 2 suppliers
-
-        const supplierPrices = group.map(p => ({
-          supplier_id: p.supplier_id || '',
-          supplier_name: suppliersMap.get(p.supplier_id) || 'Fornitore Sconosciuto',
-          price: p.price,
-          last_updated: p.updated_at || p.created_at,
-          is_available: true,
-          is_whitelisted: whitelistedSuppliers.has(p.supplier_id),
-        }));
-
-        const prices = supplierPrices.map(sp => sp.price);
-        const bestPrice = Math.min(...prices);
-        const worstPrice = Math.max(...prices);
-        const priceDiff = worstPrice - bestPrice;
-        const diffPercent = (priceDiff / bestPrice) * 100;
-
-        if (diffPercent >= minDifferencePercent) {
-          comparisons.push({
-            product_id: group[0].id,
-            product_name: group[0].name,
-            ean_code: group[0].ean_code,
-            suppliers: supplierPrices,
-            best_price: bestPrice,
-            worst_price: worstPrice,
-            price_difference: priceDiff,
-            potential_savings: priceDiff,
-          });
-        }
-      }
-
-      console.log('✅ Found comparisons:', comparisons.length);
-
-      // Sort by potential savings (descending)
-      comparisons.sort((a, b) => b.potential_savings - a.potential_savings);
-
-      return comparisons.slice(0, limit);
+      const { products, suppliers } = await this.loadCatalog();
+      return buildPriceComparisons(products, suppliers, minDifferencePercent, limit);
     } catch (error) {
       console.error('❌ Error getting price differences:', error);
       return [];
     }
   }
 
-  /**
-   * Get supplier switch recommendations
-   */
   static async getRecommendedSwitches(
     minSavingsPercent: number = 10,
     limit: number = 20
   ): Promise<SupplierRecommendation[]> {
     try {
-      console.log('🔍 PriceComparisonService.getRecommendedSwitches called');
-      
       const comparisons = await this.getProductsWithPriceDifferences(minSavingsPercent, limit * 2);
-      
-      console.log('📊 Comparisons for recommendations:', comparisons.length);
-      
-      const recommendations: SupplierRecommendation[] = [];
-
-      for (const comp of comparisons) {
-        // Find current supplier (highest price) and recommended (lowest price)
-        const currentSupplier = comp.suppliers.find(s => s.price === comp.worst_price);
-        const recommendedSupplier = comp.suppliers.find(s => s.price === comp.best_price);
-
-        if (!currentSupplier || !recommendedSupplier) continue;
-
-        const savings = currentSupplier.price - recommendedSupplier.price;
-        const savingsPercent = (savings / currentSupplier.price) * 100;
-
-        if (savingsPercent >= minSavingsPercent) {
-          recommendations.push({
-            product_id: comp.product_id,
-            product_name: comp.product_name,
-            current_supplier: currentSupplier.supplier_name,
-            current_price: currentSupplier.price,
-            recommended_supplier: recommendedSupplier.supplier_name,
-            recommended_price: recommendedSupplier.price,
-            savings,
-            savings_percent: savingsPercent,
-          });
-        }
-      }
-
-      console.log('✅ Generated recommendations:', recommendations.length);
-
-      // Sort by savings amount (descending)
-      recommendations.sort((a, b) => b.savings - a.savings);
-
-      return recommendations.slice(0, limit);
+      return buildSupplierRecommendations(comparisons, minSavingsPercent, limit);
     } catch (error) {
       console.error('❌ Error getting supplier recommendations:', error);
       return [];
     }
   }
 
-  /**
-   * Get supplier comparison summary
-   */
-  static async getSupplierComparison(): Promise<Array<{
-    supplier_name: string;
-    product_count: number;
-    average_price: number;
-    total_value: number;
-    is_whitelisted: boolean;
-  }>> {
+  static async getSupplierComparison(): Promise<SupplierComparisonSummary[]> {
     try {
-      console.log('🔍 PriceComparisonService.getSupplierComparison called');
-      
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        console.log('⚠️ No user logged in');
-        return [];
-      }
-
-      // Get products
-      const { data: products, error } = await supabase
-        .from('products')
-        .select('supplier_id, price')
-        .eq('user_id', user.id);
-
-      if (error) {
-        console.error('❌ Error fetching products:', error);
-        throw error;
-      }
-      
-      console.log('📦 Fetched products for comparison:', products?.length || 0);
-      
-      if (!products || products.length === 0) {
-        console.log('⚠️ No products found');
-        return [];
-      }
-
-      // Get suppliers to map ID to name and check whitelist status
-      const { data: suppliers } = await supabase
-        .from('suppliers')
-        .select('id, name, is_whitelisted')
-        .eq('user_id', user.id);
-
-      console.log('👥 Fetched suppliers for comparison:', suppliers?.length || 0);
-
-      const suppliersMap = new Map<string, { name: string; is_whitelisted: boolean }>();
-      
-      (suppliers || []).forEach(s => {
-        suppliersMap.set(s.id, { name: s.name, is_whitelisted: s.is_whitelisted });
-      });
-
-      // Group by supplier
-      const supplierMap = new Map<string, { prices: number[]; count: number; supplier_id: string }>();
-
-      products.forEach(p => {
-        const supplierInfo = suppliersMap.get(p.supplier_id);
-        const supplierName = supplierInfo?.name || 'Fornitore Sconosciuto';
-        
-        if (!supplierMap.has(supplierName)) {
-          supplierMap.set(supplierName, { prices: [], count: 0, supplier_id: p.supplier_id });
-        }
-        const data = supplierMap.get(supplierName)!;
-        data.prices.push(p.price);
-        data.count++;
-      });
-
-      console.log('📊 Supplier groups:', supplierMap.size);
-
-      // Calculate statistics
-      const comparison = Array.from(supplierMap.entries()).map(([name, data]) => {
-        const totalValue = data.prices.reduce((sum, p) => sum + p, 0);
-        const supplierInfo = suppliersMap.get(data.supplier_id);
-        
-        return {
-          supplier_name: name,
-          product_count: data.count,
-          average_price: totalValue / data.count,
-          total_value: totalValue,
-          is_whitelisted: supplierInfo?.is_whitelisted || false,
-        };
-      });
-
-      console.log('✅ Generated supplier comparison:', comparison.length);
-
-      // Sort by total value (descending)
-      comparison.sort((a, b) => b.total_value - a.total_value);
-
-      return comparison;
+      const { products, suppliers } = await this.loadCatalog();
+      return buildSupplierComparison(products, suppliers);
     } catch (error) {
       console.error('❌ Error getting supplier comparison:', error);
       return [];
     }
   }
 
-  /**
-   * Calculate potential annual savings
-   */
   static async calculatePotentialSavings(): Promise<{
     total_savings: number;
     savings_by_switching: number;
     number_of_products: number;
   }> {
     try {
-      console.log('🔍 PriceComparisonService.calculatePotentialSavings called');
-      
       const recommendations = await this.getRecommendedSwitches(5, 100);
-      
-      const totalSavings = recommendations.reduce((sum, rec) => sum + rec.savings, 0);
-      
-      console.log('✅ Calculated potential savings:', totalSavings);
-      
-      return {
-        total_savings: totalSavings,
-        savings_by_switching: totalSavings,
-        number_of_products: recommendations.length,
-      };
+      return calculateSavingsFromRecommendations(recommendations);
     } catch (error) {
       console.error('❌ Error calculating potential savings:', error);
       return {
@@ -397,5 +321,24 @@ export class PriceComparisonService {
         number_of_products: 0,
       };
     }
+  }
+
+  private static async loadCatalog(): Promise<{ products: Product[]; suppliers: CatalogSupplier[] }> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return { products: [], suppliers: [] };
+    }
+
+    const [{ data: products, error }, { data: suppliers }] = await Promise.all([
+      supabase.from('products').select('*').eq('user_id', user.id).order('name'),
+      supabase.from('suppliers').select('id, name, is_whitelisted').eq('user_id', user.id),
+    ]);
+
+    if (error) throw error;
+
+    return {
+      products: (products || []) as Product[],
+      suppliers: (suppliers || []) as CatalogSupplier[],
+    };
   }
 }

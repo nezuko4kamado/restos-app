@@ -1,4 +1,5 @@
 import type { Product, Supplier, Order, Invoice, Settings } from '@/types';
+import type { ProductComparison } from '@/lib/storage';
 
 /**
  * Realistic demo data for the RESTOS restaurant management app.
@@ -21,6 +22,7 @@ export const demoSuppliers: Supplier[] = [
     phone: '+39 02 1234567',
     address: 'Via Roma 42, Milano',
     notes: 'Consegna lunedì e giovedì',
+    is_whitelisted: true,
     created_at: oneMonthAgo,
     updated_at: now,
     user_id: DEMO_USER_ID,
@@ -180,6 +182,75 @@ export const demoProducts: Product[] = [
     created_at: oneMonthAgo,
     updated_at: now,
     user_id: DEMO_USER_ID,
+  },
+  {
+    id: 'demo-prod-009',
+    name: 'Pomodori San Marzano',
+    category: 'Verdure',
+    supplier_id: 'demo-sup-002',
+    price: 3.40,
+    unit: 'kg',
+    vat_rate: 4,
+    price_history: [
+      { price: 3.40, date: now },
+    ],
+    created_at: oneMonthAgo,
+    updated_at: now,
+    user_id: DEMO_USER_ID,
+  },
+  {
+    id: 'demo-prod-010',
+    name: 'Olio Extra Vergine di Oliva',
+    category: 'Condimenti',
+    supplier_id: 'demo-sup-003',
+    price: 11.20,
+    unit: 'lt',
+    vat_rate: 4,
+    price_history: [
+      { price: 11.20, date: now },
+    ],
+    created_at: oneMonthAgo,
+    updated_at: now,
+    user_id: DEMO_USER_ID,
+  },
+  {
+    id: 'demo-prod-011',
+    name: 'Mozzarella di Bufala DOP',
+    category: 'Latticini',
+    supplier_id: 'demo-sup-003',
+    price: 14.10,
+    unit: 'kg',
+    vat_rate: 4,
+    price_history: [
+      { price: 14.10, date: now },
+    ],
+    created_at: oneMonthAgo,
+    updated_at: now,
+    user_id: DEMO_USER_ID,
+  },
+];
+
+export const demoProductComparisons: ProductComparison[] = [
+  {
+    id: 'demo-cmp-001',
+    user_id: DEMO_USER_ID,
+    product_id_1: 'demo-prod-001',
+    product_id_2: 'demo-prod-009',
+    created_at: oneWeekAgo,
+  },
+  {
+    id: 'demo-cmp-002',
+    user_id: DEMO_USER_ID,
+    product_id_1: 'demo-prod-005',
+    product_id_2: 'demo-prod-010',
+    created_at: twoWeeksAgo,
+  },
+  {
+    id: 'demo-cmp-003',
+    user_id: DEMO_USER_ID,
+    product_id_1: 'demo-prod-002',
+    product_id_2: 'demo-prod-011',
+    created_at: now,
   },
 ];
 

@@ -453,7 +453,7 @@
     "tryAnotherPhoto": "Prova un'altra foto",
     "quotaSafe": "Questa scansione non riuscita non ha scalato una scansione dal tuo piano."
   },
-  "savedComparisons": "📊 Comparazioni Salvate",
+  "savedComparisons": "Comparazioni Salvate",
   "refresh": "Aggiorna",
   "savedOn": "Salvato il",
   "subscriptions": {
@@ -636,7 +636,10 @@
     "whitelist": "Whitelist",
     "productsCount": "Prodotti:",
     "averagePriceLabel": "Prezzo Medio:",
-    "totalValueLabel": "Valore Totale:"
+    "totalValueLabel": "Valore Totale:",
+    "unknownSupplier": "Fornitore sconosciuto",
+    "noSupplierData": "Nessun fornitore da analizzare. Aggiungi prodotti per vedere il confronto.",
+    "refreshData": "Aggiorna dati"
   },
   "settingsSection": {
     "errorSavingCountry": "Impossibile salvare il paese",
@@ -960,5 +963,23 @@
     "itemsTitle": "Articoli estratti",
     "qty": "Qtà {quantity}",
     "total": "Totale fattura"
+  },
+  "savedComparison": {
+    "product1": "Prodotto 1",
+    "product2": "Prodotto 2",
+    "unknownSupplier": "Fornitore sconosciuto",
+    "defaultUnit": "unità",
+    "difference": "Differenza",
+    "samePrice": "Stesso prezzo",
+    "deleteComparison": "Elimina comparazione",
+    "loading": "Caricamento comparazioni...",
+    "loadError": "Errore nel caricamento delle comparazioni",
+    "deleted": "Comparazione eliminata con successo",
+    "deleteError": "Errore nell'eliminazione della comparazione",
+    "productsNotFound": "Prodotti non trovati (potrebbero essere stati eliminati)",
+    "created": "Comparazione creata con successo",
+    "saveError": "Errore nel salvataggio della comparazione",
+    "notAuthenticated": "Utente non autenticato. Effettua il login.",
+    "confirmDelete": "Eliminare questa comparazione?"
   }
 }

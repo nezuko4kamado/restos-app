@@ -1045,7 +1045,7 @@ export default function Index() {
       {/* Demo Mode Banner */}
       <DemoBanner />
 
-      <div className="container mx-auto p-3 sm:p-6 max-w-7xl flex-1">
+      <div className="container mx-auto p-3 sm:p-6 max-w-7xl flex-1 overflow-x-hidden">
         {/* Header - MOBILE OPTIMIZED */}
         <Card className="mb-4 sm:mb-6 bg-white dark:bg-slate-900 border-none shadow-lg">
           <div className="p-4 sm:p-6">

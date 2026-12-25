@@ -1045,7 +1045,10 @@
     "whitelist": "Baltasis Sąrašas",
     "productsCount": "Produktai:",
     "averagePriceLabel": "Vidutinė Kaina:",
-    "totalValueLabel": "Bendra Vertė:"
+    "totalValueLabel": "Bendra Vertė:",
+    "unknownSupplier": "Nežinomas tiekėjas",
+    "noSupplierData": "Dar nėra tiekėjų analizei. Pridėkite produktų, kad pamatytumėte palyginimą.",
+    "refreshData": "Atnaujinti duomenis"
   },
   "general": "Bendra",
   "appearance": "Išvaizda",
@@ -1134,7 +1137,7 @@
   "mostExpensiveProduct": "Brangiausias Produktas",
   "avgInvoiceAmount": "Vidutinė Sąskaita Faktūra",
   "recoverLastOrder": "Atkurti Paskutinį Užsakymą",
-  "savedComparisons": "📊 Išsaugoti Palyginimai",
+  "savedComparisons": "Išsaugoti Palyginimai",
   "noSavedComparisons": "Nėra išsaugotų palyginimų",
   "goToProductsToCompare": "Eikite į Produktų skyrių ir spustelėkite 🔗 piktogramą, kad sukurtumėte palyginimą",
   "databaseErrorRegistration": "Duomenų bazės klaida registracijos metu. Bandykite dar kartą po akimirkos.",
@@ -1321,5 +1324,24 @@
     "itemsTitle": "Išgautos eilutės",
     "qty": "Kiekis {quantity}",
     "total": "Sąskaitos suma"
+  },
+  "savedOn": "Išsaugota",
+  "savedComparison": {
+    "product1": "1 produktas",
+    "product2": "2 produktas",
+    "unknownSupplier": "Nežinomas tiekėjas",
+    "defaultUnit": "vnt.",
+    "difference": "Skirtumas",
+    "samePrice": "Ta pati kaina",
+    "deleteComparison": "Ištrinti palyginimą",
+    "loading": "Įkeliami palyginimai...",
+    "loadError": "Klaida įkeliant palyginimus",
+    "deleted": "Palyginimas sėkmingai ištrintas",
+    "deleteError": "Klaida trinant palyginimą",
+    "productsNotFound": "Produktai nerasti (jie galėjo būti ištrinti)",
+    "created": "Palyginimas sėkmingai sukurtas",
+    "saveError": "Klaida išsaugant palyginimą",
+    "notAuthenticated": "Prisijunkite, kad galėtumėte tvarkyti palyginimus.",
+    "confirmDelete": "Ištrinti šį palyginimą?"
   }
 }

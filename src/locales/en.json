@@ -453,7 +453,7 @@
     "tryAnotherPhoto": "Try another photo",
     "quotaSafe": "This failed scan did not use a scan from your plan."
   },
-  "savedComparisons": "📊 Saved Comparisons",
+  "savedComparisons": "Saved Comparisons",
   "refresh": "Refresh",
   "savedOn": "Saved on",
   "subscriptions": {
@@ -638,7 +638,10 @@
     "whitelist": "Whitelist",
     "productsCount": "Products:",
     "averagePriceLabel": "Average Price:",
-    "totalValueLabel": "Total Value:"
+    "totalValueLabel": "Total Value:",
+    "unknownSupplier": "Unknown supplier",
+    "noSupplierData": "No suppliers to analyze yet. Add products to see the comparison.",
+    "refreshData": "Refresh data"
   },
   "settingsSection": {
     "errorSavingCountry": "Unable to save country",
@@ -962,5 +965,23 @@
     "itemsTitle": "Extracted items",
     "qty": "Qty {quantity}",
     "total": "Invoice total"
+  },
+  "savedComparison": {
+    "product1": "Product 1",
+    "product2": "Product 2",
+    "unknownSupplier": "Unknown supplier",
+    "defaultUnit": "unit",
+    "difference": "Difference",
+    "samePrice": "Same price",
+    "deleteComparison": "Delete comparison",
+    "loading": "Loading comparisons...",
+    "loadError": "Error loading comparisons",
+    "deleted": "Comparison deleted successfully",
+    "deleteError": "Error deleting comparison",
+    "productsNotFound": "Products not found (they may have been deleted)",
+    "created": "Comparison created successfully",
+    "saveError": "Error saving comparison",
+    "notAuthenticated": "You need to sign in to manage comparisons.",
+    "confirmDelete": "Delete this comparison?"
   }
 }

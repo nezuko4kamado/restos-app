@@ -4,6 +4,7 @@ import { getDefaultTemplates } from './messageTemplates';
 import { toast } from 'sonner';
 import { PriceHistoryService } from './priceHistoryService';
 import { getLimitsForPlan, PLAN_LIMITS } from './subscriptionService';
+import { t } from './i18n';
 
 // Constants for draft operations
 const DRAFT_ID_SUFFIX = '-draft-current';
@@ -643,7 +644,7 @@ export const saveProductComparison = async (
 ): Promise<ProductComparison | null> => {
   if (!isSupabaseConfigured()) {
     console.warn('⚠️ Supabase not configured, comparison NOT saved');
-    toast.error('❌ Supabase non configurato. Impossibile salvare la comparazione.');
+    toast.error(t('savedComparison.saveError'));
     return null;
   }
 
@@ -651,7 +652,7 @@ export const saveProductComparison = async (
     const user = await getCurrentUser();
     if (!user) {
       console.error('❌ User not authenticated');
-      toast.error('❌ Utente non autenticato. Effettua il login.');
+      toast.error(t('savedComparison.notAuthenticated'));
       return null;
     }
 
@@ -682,19 +683,19 @@ export const saveProductComparison = async (
       console.error('❌ [COMPARISON] Error code:', error.code);
       console.error('❌ [COMPARISON] Error details:', error.details);
       console.error('❌ [COMPARISON] Error hint:', error.hint);
-      toast.error(`❌ Errore salvando comparazione: ${error.message}`);
+      toast.error(t('savedComparison.saveError'));
       return null;
     }
 
     console.log('✅ [COMPARISON] Comparison saved successfully:', data);
-    toast.success('✅ Comparazione creata con successo!');
+    toast.success(t('savedComparison.created'));
     return data;
 
   } catch (error) {
     console.error('❌ [COMPARISON] Exception saving comparison:', error);
     console.error('❌ [COMPARISON] Exception type:', typeof error);
     console.error('❌ [COMPARISON] Exception details:', JSON.stringify(error, null, 2));
-    toast.error(`❌ Errore imprevisto: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    toast.error(t('savedComparison.saveError'));
     return null;
   }
 };
@@ -725,7 +726,7 @@ export const getProductComparisons = async (): Promise<ProductComparison[]> => {
 
     if (error) {
       console.error('❌ Error fetching comparisons:', error);
-      toast.error(`❌ Errore caricando comparazioni: ${error.message}`);
+      toast.error(t('savedComparison.loadError'));
       return [];
     }
 
@@ -734,7 +735,7 @@ export const getProductComparisons = async (): Promise<ProductComparison[]> => {
 
   } catch (error) {
     console.error('❌ Exception fetching comparisons:', error);
-    toast.error(`❌ Errore imprevisto caricando comparazioni: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    toast.error(t('savedComparison.loadError'));
     return [];
   }
 };
@@ -745,7 +746,7 @@ export const getProductComparisons = async (): Promise<ProductComparison[]> => {
 export const deleteProductComparison = async (comparisonId: string): Promise<boolean> => {
   if (!isSupabaseConfigured()) {
     console.warn('⚠️ Supabase not configured, comparison NOT deleted');
-    toast.error('❌ Supabase non configurato. Impossibile eliminare la comparazione.');
+    toast.error(t('savedComparison.deleteError'));
     return false;
   }
 
@@ -766,17 +767,17 @@ export const deleteProductComparison = async (comparisonId: string): Promise<boo
 
     if (error) {
       console.error('❌ Error deleting comparison:', error);
-      toast.error(`❌ Errore eliminando comparazione: ${error.message}`);
+      toast.error(t('savedComparison.deleteError'));
       return false;
     }
 
     console.log('✅ [COMPARISON] Comparison deleted successfully');
-    toast.success('✅ Comparazione eliminata con successo!');
+    toast.success(t('savedComparison.deleted'));
     return true;
 
   } catch (error) {
     console.error('❌ Exception deleting comparison:', error);
-    toast.error(`❌ Errore imprevisto: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    toast.error(t('savedComparison.deleteError'));
     return false;
   }
 };

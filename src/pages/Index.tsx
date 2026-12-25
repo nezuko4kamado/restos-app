@@ -34,6 +34,7 @@ import type { Language } from '@/lib/i18n';
 import { getProducts, saveProducts, getSuppliers, saveSuppliers, getOrders, saveOrders, getInvoices, saveInvoices, getSettings, saveSettings, addInvoice } from '@/lib/storage';
 // Import price alert service
 import { calculatePriceAlerts, calculatePriceAlertsFromProducts, getDetailedPriceAlerts } from '@/lib/priceAlertService';
+import { getPriceChangeThreshold } from '@/lib/productPriceChange';
 import type { PriceAlert } from '@/lib/priceAlertService';
 // Import supabase for direct database operations
 import { supabase } from '@/lib/supabase';
@@ -67,6 +68,7 @@ export default function Index() {
   const isCalculatingAlertsRef = useRef(false);
   // Stable ref for dismissedAlerts to avoid re-creating calculateAllPriceAlerts on every dismiss
   const dismissedAlertsRef = useRef<Record<string, string>>({});
+  const settingsRef = useRef<Settings | null>(null);
   
   // FIXED: Initialize with null to distinguish between "not loaded yet" and "loaded with defaults"
   const [products, setProducts] = useState<Product[]>([]);
@@ -74,6 +76,7 @@ export default function Index() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
+  settingsRef.current = settings;
   
   const [activeTab, setActiveTab] = useState('dashboard');
   // ✅ FIX: Use PriceAlert[] from priceAlertService instead of custom type
@@ -136,7 +139,11 @@ export default function Index() {
       }
       
       // 2. Get product history-based alerts
-      const productAlerts = calculatePriceAlertsFromProducts(currentProducts, currentSuppliers);
+      const productAlerts = calculatePriceAlertsFromProducts(
+        currentProducts,
+        currentSuppliers,
+        getPriceChangeThreshold(settingsRef.current)
+      );
       console.log(`🔔 [INDEX] Product history-based alerts: ${productAlerts.length}`);
       
       // 3. Merge and deduplicate (prefer product_history alerts over invoice alerts for same product)

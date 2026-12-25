@@ -4,6 +4,7 @@ import { TrendingUp, TrendingDown, Package, Users, ShoppingCart, AlertCircle } f
 import type { Product, Supplier, Order, PriceAlert } from '@/types';
 import { useMemo } from 'react';
 import { useLanguage } from '@/lib/i18n';
+import { DEFAULT_PRICE_CHANGE_THRESHOLD, summarizeDashboardPriceChanges } from '@/lib/productPriceChange';
 
 // Safe toFixed helper - handles undefined, null, NaN
 const safeToFixed = (value: number | undefined | null, decimals: number = 2): string => {
@@ -31,15 +32,12 @@ export default function DashboardSection({ products, suppliers, orders, priceAle
     // Calculate total orders value
     const totalOrdersValue = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
     
-    // Calculate price changes in last 30 days
-    const recentPriceChanges = products.filter(p => {
-      if (!p.last_price_change) return false;
-      const daysSince = Math.floor((Date.now() - new Date(p.last_price_change).getTime()) / (1000 * 60 * 60 * 24));
-      return daysSince <= 30;
+    const priceChangeStats = summarizeDashboardPriceChanges(products, {
+      thresholdPercent: DEFAULT_PRICE_CHANGE_THRESHOLD,
     });
-    
-    const priceIncreases = recentPriceChanges.filter(p => (Number(p.price) || 0) > (Number(p.original_price) || Number(p.price) || 0)).length;
-    const priceDecreases = recentPriceChanges.filter(p => (Number(p.price) || 0) < (Number(p.original_price) || Number(p.price) || 0)).length;
+    const priceIncreases = priceChangeStats.increases;
+    const priceDecreases = priceChangeStats.decreases;
+    const recentPriceChangesCount = priceChangeStats.recent;
     
     // Top suppliers by product count
     const supplierProductCount = suppliers.map(s => ({
@@ -54,7 +52,7 @@ export default function DashboardSection({ products, suppliers, orders, priceAle
       priceIncreases,
       priceDecreases,
       supplierProductCount,
-      recentPriceChanges: recentPriceChanges.length
+      recentPriceChanges: recentPriceChangesCount
     };
   }, [products, suppliers, orders]);
 

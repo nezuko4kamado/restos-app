@@ -1,4 +1,4 @@
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Package, Users, ShoppingCart, Bell, TrendingUp, ArrowUp, ArrowDown, Scan } from 'lucide-react';
 import type { Product, Supplier, Order, Invoice, Settings } from '@/types';
@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { formatPrice } from '@/lib/currency';
 import { ScanInvoiceButton } from '@/components/InvoiceScanFlow';
 import { SampleInvoiceCta } from '@/components/SampleInvoiceCta';
+import { getPriceChangeThreshold, summarizeDashboardPriceChanges } from '@/lib/productPriceChange';
 
 interface DashboardProps {
   products: Product[];
@@ -32,6 +33,9 @@ export default function Dashboard({ products, suppliers, orders, invoices, price
   // Calculate totals with null/undefined checks
   const totalProductsValue = products.reduce((sum, p) => sum + (p.price || 0), 0);
   const totalOrdersValue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+  const priceChangeStats = summarizeDashboardPriceChanges(products, {
+    thresholdPercent: getPriceChangeThreshold(settings),
+  });
 
   // Get top suppliers by product count
   const topSuppliers = suppliers
@@ -205,6 +209,27 @@ export default function Dashboard({ products, suppliers, orders, invoices, price
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3" data-testid="dashboard-price-change-counters">
+        <Card className="border-2 border-red-200 bg-red-50">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 text-red-700">
+              <ArrowUp className="h-5 w-5" />
+              <p className="text-xs sm:text-sm font-medium">{t('priceChangeIncreases')}</p>
+            </div>
+            <p className="text-3xl font-bold text-red-600 mt-2">{priceChangeStats.increases}</p>
+          </CardContent>
+        </Card>
+        <Card className="border-2 border-green-200 bg-green-50">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 text-green-700">
+              <ArrowDown className="h-5 w-5" />
+              <p className="text-xs sm:text-sm font-medium">{t('priceChangeDecreases')}</p>
+            </div>
+            <p className="text-3xl font-bold text-green-600 mt-2">{priceChangeStats.decreases}</p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Additional Sections Grid - 2 columns on large screens */}

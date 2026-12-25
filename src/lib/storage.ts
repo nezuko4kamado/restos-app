@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { PriceHistoryService } from './priceHistoryService';
 import { getLimitsForPlan, PLAN_LIMITS } from './subscriptionService';
 import { t } from './i18n';
+import { DEFAULT_PRICE_CHANGE_THRESHOLD, pricesEqual } from './productPriceChange';
+import { dedupeCatalogProducts } from './invoiceProductMatching';
 
 // Constants for draft operations
 const DRAFT_ID_SUFFIX = '-draft-current';
@@ -972,7 +974,7 @@ export const batchUpdateProducts = async (updates: { id: string; updates: Partia
       // previous_price: explicit or computed
       if ((productUpdates as Record<string, unknown>).previous_price !== undefined) {
         fullPayload.previous_price = (productUpdates as Record<string, unknown>).previous_price;
-      } else if (newPrice !== undefined && oldPrice && oldPrice > 0 && newPrice !== oldPrice) {
+      } else if (newPrice !== undefined && oldPrice && oldPrice > 0 && !pricesEqual(newPrice, oldPrice)) {
         fullPayload.previous_price = oldPrice;
       }
 
@@ -982,10 +984,10 @@ export const batchUpdateProducts = async (updates: { id: string; updates: Partia
       // Compute price_difference locally for return value only (not sent in main payload).
       let computedPriceDiff = 0;
       if (newPrice !== undefined && oldPrice && oldPrice > 0) {
-        computedPriceDiff = newPrice !== oldPrice
+        computedPriceDiff = !pricesEqual(newPrice, oldPrice)
           ? Math.round(((newPrice - oldPrice) / oldPrice) * 10000) / 100
           : 0;
-        if (newPrice !== oldPrice) {
+        if (!pricesEqual(newPrice, oldPrice)) {
           console.log('[PRICE DIFF] Product ' + id + ': ' + oldPrice + ' -> ' + newPrice + ' (' + computedPriceDiff + '%)');
         }
       }
@@ -1047,7 +1049,7 @@ export const batchUpdateProducts = async (updates: { id: string; updates: Partia
       // ✅ FIX: include previous_price in safePayload
       if ((productUpdates as Record<string, unknown>).previous_price !== undefined) {
         safePayload.previous_price = (productUpdates as Record<string, unknown>).previous_price;
-      } else if (newPrice !== undefined && oldPrice && oldPrice > 0 && newPrice !== oldPrice) {
+      } else if (newPrice !== undefined && oldPrice && oldPrice > 0 && !pricesEqual(newPrice, oldPrice)) {
         safePayload.previous_price = oldPrice;
       }
 
@@ -1338,26 +1340,9 @@ export const getProducts = async (): Promise<Product[]> => {
       return result;
     });
 
-    // 🔥 DEDUPLICATION FIX: Remove duplicate products by code_description (same supplier), then by name+supplier
-    const seen = new Map<string, typeof productsWithUpdatedAt[0]>();
-    for (const product of productsWithUpdatedAt) {
-      const code = product.code_description?.trim();
-      const key = code
-        ? `code:${code}:${product.supplier_id || ''}`
-        : `name:${product.name?.toLowerCase()}:${product.supplier_id || ''}`;
-      if (!seen.has(key)) {
-        seen.set(key, product);
-      } else {
-        // Keep the most recently updated one
-        const existing = seen.get(key)!;
-        const existingDate = new Date(existing.updated_at || existing.created_at || 0).getTime();
-        const currentDate = new Date(product.updated_at || product.created_at || 0).getTime();
-        if (currentDate > existingDate) {
-          seen.set(key, product);
-        }
-      }
-    }
-    const dedupedProducts = Array.from(seen.values());
+    // Deduplicate only true duplicates: same normalized name + supplier.
+    // Distinct products that share a supplier code must remain visible.
+    const dedupedProducts = dedupeCatalogProducts(productsWithUpdatedAt);
     if (dedupedProducts.length < productsWithUpdatedAt.length) {
       console.log(`🔥 [DEDUP] Removed ${productsWithUpdatedAt.length - dedupedProducts.length} duplicate products`);
     }
@@ -1447,14 +1432,14 @@ export const updateProduct = async (id: string, updates: Partial<Product>): Prom
       if (explicitPrevPrice !== undefined && explicitPrevPrice > 0) {
         // Fast path: previous_price already provided (e.g. from invoice save) — skip extra DB fetch
         oldProduct = { price: explicitPrevPrice } as Product;
-        if (updates.price !== explicitPrevPrice) {
+        if (!pricesEqual(updates.price, explicitPrevPrice)) {
           priceDifference = Math.round(((updates.price - explicitPrevPrice) / explicitPrevPrice) * 10000) / 100;
           console.log(`💰 [PRICE DIFF] Invoice update for product ${id}: ${explicitPrevPrice} → ${updates.price} (${priceDifference > 0 ? '+' : ''}${priceDifference}%)`);
         }
       } else {
         // Slow path: manual update — fetch from DB to compute diff
         oldProduct = await getProductById(id);
-        if (oldProduct && oldProduct.price > 0 && updates.price !== oldProduct.price) {
+        if (oldProduct && oldProduct.price > 0 && !pricesEqual(updates.price, oldProduct.price)) {
           priceDifference = Math.round(((updates.price - oldProduct.price) / oldProduct.price) * 10000) / 100;
           console.log(`💰 [PRICE DIFF] Manual update for product ${id}: ${oldProduct.price} → ${updates.price} (${priceDifference > 0 ? '+' : ''}${priceDifference}%)`);
         }
@@ -1482,7 +1467,7 @@ export const updateProduct = async (id: string, updates: Partial<Product>): Prom
     // ✅ FIX: persist previous_price when provided
     if ((updates as Record<string, unknown>).previous_price !== undefined) {
       dbUpdates.previous_price = (updates as Record<string, unknown>).previous_price;
-    } else if (updates.price !== undefined && oldProduct && updates.price !== oldProduct.price) {
+    } else if (updates.price !== undefined && oldProduct && !pricesEqual(updates.price, oldProduct.price)) {
       // Auto-set previous_price when price changes
       dbUpdates.previous_price = oldProduct.price;
     }
@@ -1507,7 +1492,10 @@ export const updateProduct = async (id: string, updates: Partial<Product>): Prom
     if ((updates as Record<string, unknown>).discounted_price !== undefined) optionalPayload.discounted_price = (updates as Record<string, unknown>).discounted_price;
     if ((updates as Record<string, unknown>).discount_percent !== undefined) optionalPayload.discount_percent = (updates as Record<string, unknown>).discount_percent;
     if ((updates as Record<string, unknown>).discount_amount !== undefined) optionalPayload.discount_amount = (updates as Record<string, unknown>).discount_amount;
-    if (priceDifference !== 0) optionalPayload.price_difference = priceDifference;
+    if (updates.price !== undefined) optionalPayload.price_difference = priceDifference;
+    if ((updates as Record<string, unknown>).price_difference !== undefined) {
+      optionalPayload.price_difference = (updates as Record<string, unknown>).price_difference;
+    }
     if (Object.keys(optionalPayload).length > 0) {
       supabase.from('products').update(optionalPayload).eq('id', id)
         .then(({ error: optErr }) => {
@@ -1541,7 +1529,7 @@ export const updateProduct = async (id: string, updates: Partial<Product>): Prom
     return {
       ...data,
       vatRate: data.vat_rate,
-      price_difference: data.price_difference || 0,
+      price_difference: (updates as Record<string, unknown>).price_difference ?? (priceDifference || data.price_difference || 0),
       code_description: data.code_description || '',
       previous_price: data.previous_price,
       updated_at: data.updated_at || data.created_at || new Date().toISOString(),
@@ -2699,7 +2687,12 @@ export const getSettings = async (): Promise<Settings> => {
       language: 'it',
       fontSize: 'medium',
       layoutMode: 'expanded',
-      messageTemplates: defaultTemplates
+      messageTemplates: defaultTemplates,
+      notifications: {
+        price_change_threshold: DEFAULT_PRICE_CHANGE_THRESHOLD,
+        recurring_order_reminder_days: 3,
+        enable_recurring_reminders: true,
+      },
     };
   }
 
@@ -2717,7 +2710,12 @@ export const getSettings = async (): Promise<Settings> => {
         language: 'it',
         fontSize: 'medium',
         layoutMode: 'expanded',
-        messageTemplates: defaultTemplates
+        messageTemplates: defaultTemplates,
+        notifications: {
+          price_change_threshold: DEFAULT_PRICE_CHANGE_THRESHOLD,
+          recurring_order_reminder_days: 3,
+          enable_recurring_reminders: true,
+        },
       };
     }
 
@@ -2738,7 +2736,12 @@ export const getSettings = async (): Promise<Settings> => {
         language: 'it',
         fontSize: 'medium',
         layoutMode: 'expanded',
-        messageTemplates: defaultTemplates
+        messageTemplates: defaultTemplates,
+        notifications: {
+          price_change_threshold: DEFAULT_PRICE_CHANGE_THRESHOLD,
+          recurring_order_reminder_days: 3,
+          enable_recurring_reminders: true,
+        },
       };
     }
 
@@ -2773,7 +2776,12 @@ export const getSettings = async (): Promise<Settings> => {
         language: defaultSettings.language,
         fontSize: defaultSettings.font_size as 'small' | 'medium' | 'large',
         layoutMode: defaultSettings.layout_mode as 'compact' | 'expanded',
-        messageTemplates: defaultTemplates
+        messageTemplates: defaultTemplates,
+        notifications: {
+          price_change_threshold: DEFAULT_PRICE_CHANGE_THRESHOLD,
+          recurring_order_reminder_days: 3,
+          enable_recurring_reminders: true,
+        },
       };
     }
 
@@ -2791,7 +2799,16 @@ export const getSettings = async (): Promise<Settings> => {
       messageTemplates: {
         whatsapp: data.message_template_whatsapp || defaultTemplates.whatsapp,
         email: data.message_template_email || defaultTemplates.email
-      }
+      },
+      notifications: {
+        price_change_threshold: Number.isFinite(Number(data.price_change_threshold))
+          ? Number(data.price_change_threshold)
+          : DEFAULT_PRICE_CHANGE_THRESHOLD,
+        recurring_order_reminder_days: Number.isFinite(Number(data.recurring_order_reminder_days))
+          ? Number(data.recurring_order_reminder_days)
+          : 3,
+        enable_recurring_reminders: data.enable_recurring_reminders ?? true,
+      },
     };
 
     return settings;
@@ -2807,7 +2824,12 @@ export const getSettings = async (): Promise<Settings> => {
       language: 'it',
       fontSize: 'medium',
       layoutMode: 'expanded',
-      messageTemplates: defaultTemplates
+      messageTemplates: defaultTemplates,
+      notifications: {
+        price_change_threshold: DEFAULT_PRICE_CHANGE_THRESHOLD,
+        recurring_order_reminder_days: 3,
+        enable_recurring_reminders: true,
+      },
     };
   }
 };
@@ -2837,6 +2859,13 @@ export const saveSettings = async (settings: Settings): Promise<boolean> => {
       layout_mode: settings.layoutMode,
       message_template_whatsapp: settings.messageTemplates?.whatsapp || '',
       message_template_email: settings.messageTemplates?.email || '',
+      price_change_threshold: Number.isFinite(Number(settings.notifications?.price_change_threshold))
+        ? Number(settings.notifications?.price_change_threshold)
+        : DEFAULT_PRICE_CHANGE_THRESHOLD,
+      recurring_order_reminder_days: Number.isFinite(Number(settings.notifications?.recurring_order_reminder_days))
+        ? Number(settings.notifications?.recurring_order_reminder_days)
+        : 3,
+      enable_recurring_reminders: settings.notifications?.enable_recurring_reminders ?? true,
       updated_at: new Date().toISOString(),
     };
 
@@ -2875,7 +2904,12 @@ export const loadSettings = async (): Promise<Settings> => {
       language: 'it',
       fontSize: 'medium',
       layoutMode: 'expanded',
-      messageTemplates: defaultTemplates
+      messageTemplates: defaultTemplates,
+      notifications: {
+        price_change_threshold: DEFAULT_PRICE_CHANGE_THRESHOLD,
+        recurring_order_reminder_days: 3,
+        enable_recurring_reminders: true,
+      },
     };
   }
 };

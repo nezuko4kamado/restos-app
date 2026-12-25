@@ -81,6 +81,8 @@ export interface InvoiceDataExtracted {
     address?: string;
     vat_number?: string;
   };
+  supplier_candidates?: string[];
+  raw_text_hint?: string;
   invoiceNumber?: string;
   date?: string;
   items: Array<{
@@ -196,7 +198,7 @@ export async function extractDataFromImage(
   type: 'order' | 'invoice' = 'order',
   progressCallback?: (progress: number) => void,
   loadingContext?: LoadingContext
-): Promise<{ success: boolean; data?: { products: KlippaProduct[]; supplier?: Record<string, unknown>; invoice?: Record<string, unknown>; processing_time?: number; preprocessing_stats?: Record<string, unknown>; compression_stats?: Record<string, unknown> } }> {
+): Promise<{ success: boolean; data?: { products: KlippaProduct[]; supplier?: Record<string, unknown>; supplier_candidates?: string[]; raw_text_hint?: string; invoice?: Record<string, unknown>; processing_time?: number; preprocessing_stats?: Record<string, unknown>; compression_stats?: Record<string, unknown> } }> {
   try {
     const perfStart = performance.now();
     console.log('🖼️ [OCR] Starting image preprocessing...')
@@ -389,6 +391,8 @@ export async function extractDataFromImage(
         data: {
           products: filteredProducts,
           supplier: result.data.supplier || {},
+          supplier_candidates: Array.isArray(result.data.supplier_candidates) ? result.data.supplier_candidates as string[] : [],
+          raw_text_hint: typeof result.data.raw_text_hint === 'string' ? result.data.raw_text_hint : '',
           invoice: {
             invoice_number: result.data.invoice_number,
             date: result.data.date,
@@ -417,7 +421,7 @@ export async function extractDataFromImage(
   }
 }
 
-async function extractDataFromImageBase64(imageBase64: string, userId?: string): Promise<{ success: boolean; data?: { products: KlippaProduct[]; supplier?: Record<string, unknown>; invoice_number?: string; date?: string; total_amount?: number; currency?: string; processing_time?: number } }> {
+async function extractDataFromImageBase64(imageBase64: string, userId?: string): Promise<{ success: boolean; data?: { products: KlippaProduct[]; supplier?: Record<string, unknown>; supplier_candidates?: string[]; raw_text_hint?: string; invoice_number?: string; date?: string; total_amount?: number; currency?: string; processing_time?: number } }> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), OCR_REQUEST_TIMEOUT_MS);
 
@@ -497,6 +501,8 @@ export async function extractInvoiceData(file: File): Promise<InvoiceDataExtract
       return {
         success: true,
         supplier: result.data.supplier as { name: string; phone?: string; mobile?: string; email?: string; address?: string },
+        supplier_candidates: result.data.supplier_candidates || [],
+        raw_text_hint: result.data.raw_text_hint || '',
         items: rawItems,
         totalAmount: result.data.invoice?.total_amount as number || 0
       };

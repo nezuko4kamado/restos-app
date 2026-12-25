@@ -515,7 +515,14 @@
     "deleteAccountConfirmLabel": "Tapez {word} pour confirmer",
     "deleteAccountSuccess": "Compte supprimé avec succès. Toutes les données ont été supprimées.",
     "deleteAccountError": "Erreur lors de la suppression du compte. Veuillez réessayer plus tard.",
-    "deleting": "Suppression en cours..."
+    "deleting": "Suppression en cours...",
+    "storeNameCannotBeEmpty": "Le nom de l'établissement ne peut pas être vide",
+    "storeNameUpdated": "Nom de l'établissement mis à jour",
+    "storeNameOcrHint": "Utilisez le nom légal de votre établissement. Cela empêche aussi l'OCR de confondre votre restaurant avec un fournisseur.",
+    "businessVat": "Numéro de TVA (facultatif)",
+    "businessVatPlaceholder": "Ex. FR12345678901",
+    "businessPhone": "Téléphone de l'établissement (facultatif)",
+    "businessPhonePlaceholder": "Ex. 0612345678"
   },
   "indexPage": {
     "errorLoadingData": "Erreur de chargement des données",
@@ -1015,5 +1022,23 @@
     "extracting": "Extraction des données...",
     "analyzing": "Analyse des produits...",
     "saving": "Enregistrement..."
+  },
+  "supplierConfirm": {
+    "title": "Confirmer le nom du fournisseur",
+    "description": "L'OCR a détecté un nom de fournisseur. Confirmez-le, choisissez un fournisseur existant ou corrigez-le avant d'enregistrer.",
+    "detectedLabel": "Nom détecté par l'OCR",
+    "ownBusinessWarning": "Ce nom correspond à votre établissement, pas à un fournisseur. Choisissez le vrai fournisseur dans la liste.",
+    "existingMatch": "Correspondance trouvée avec le fournisseur existant {name}",
+    "newSupplierWarning": "Ceci est un nouveau fournisseur. Vérifiez le nom ou choisissez un fournisseur déjà enregistré en un tap.",
+    "useSuggested": "Utiliser {name}",
+    "confirmCorrect": "Confirmer le nom correct",
+    "createNew": "Créer un nouveau fournisseur",
+    "pickExisting": "Choisir un fournisseur existant",
+    "editName": "Modifier le nom",
+    "editPlaceholder": "Saisissez le nom correct du fournisseur",
+    "confirmEdit": "Confirmer la modification",
+    "cancel": "Annuler",
+    "cannotSaveOwnBusiness": "Votre établissement ne peut pas être enregistré comme fournisseur. Choisissez le vrai fournisseur.",
+    "scanCancelled": "Scan annulé : choisissez le fournisseur pour enregistrer la facture."
   }
 }

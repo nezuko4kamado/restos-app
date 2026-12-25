@@ -515,7 +515,14 @@
     "deleteAccountConfirmLabel": "Geben Sie {word} zur Bestätigung ein",
     "deleteAccountSuccess": "Konto erfolgreich gelöscht. Alle Daten wurden entfernt.",
     "deleteAccountError": "Fehler beim Löschen des Kontos. Bitte versuchen Sie es später erneut.",
-    "deleting": "Wird gelöscht..."
+    "deleting": "Wird gelöscht...",
+    "storeNameCannotBeEmpty": "Der Geschäftsname darf nicht leer sein",
+    "storeNameUpdated": "Geschäftsname aktualisiert",
+    "storeNameOcrHint": "Verwenden Sie den rechtlichen Namen Ihres Betriebs. So verhindert die OCR auch, dass Ihr Restaurant mit einem Lieferanten verwechselt wird.",
+    "businessVat": "USt-IdNr. (optional)",
+    "businessVatPlaceholder": "z. B. DE123456789",
+    "businessPhone": "Geschäftstelefon (optional)",
+    "businessPhonePlaceholder": "z. B. 089123456"
   },
   "indexPage": {
     "errorLoadingData": "Fehler beim Laden der Daten",
@@ -1017,5 +1024,23 @@
     "extracting": "Daten werden extrahiert...",
     "analyzing": "Produkte werden analysiert...",
     "saving": "Speichern..."
+  },
+  "supplierConfirm": {
+    "title": "Lieferantennamen bestätigen",
+    "description": "Die OCR hat einen Lieferantennamen erkannt. Bestätigen Sie ihn, wählen Sie einen vorhandenen Lieferanten oder korrigieren Sie ihn vor dem Speichern.",
+    "detectedLabel": "Von der OCR erkannter Name",
+    "ownBusinessWarning": "Dieser Name entspricht Ihrem eigenen Betrieb, nicht einem Lieferanten. Wählen Sie den richtigen Lieferanten aus der Liste.",
+    "existingMatch": "Übereinstimmung mit vorhandenem Lieferanten {name}",
+    "newSupplierWarning": "Dies ist ein neuer Lieferant. Prüfen Sie den Namen oder wählen Sie mit einem Tipp einen bereits gespeicherten Lieferanten.",
+    "useSuggested": "{name} verwenden",
+    "confirmCorrect": "Korrekten Namen bestätigen",
+    "createNew": "Neuen Lieferanten anlegen",
+    "pickExisting": "Vorhandenen Lieferanten wählen",
+    "editName": "Namen bearbeiten",
+    "editPlaceholder": "Korrekten Lieferantennamen eingeben",
+    "confirmEdit": "Änderung bestätigen",
+    "cancel": "Abbrechen",
+    "cannotSaveOwnBusiness": "Ihr eigener Betrieb kann nicht als Lieferant gespeichert werden. Wählen Sie den richtigen Lieferanten.",
+    "scanCancelled": "Scan abgebrochen: Wählen Sie den Lieferanten, um die Rechnung zu speichern."
   }
 }

@@ -748,7 +748,14 @@
     "deleteAccountConfirmLabel": "Type {word} to confirm",
     "deleteAccountSuccess": "Account successfully deleted. All data has been removed.",
     "deleteAccountError": "Error deleting account. Please try again later.",
-    "deleting": "Deleting..."
+    "deleting": "Deleting...",
+    "storeNameCannotBeEmpty": "The business name cannot be empty",
+    "storeNameUpdated": "Business name updated",
+    "storeNameOcrHint": "Use your legal business name. This also stops OCR from mistaking your restaurant for a supplier.",
+    "businessVat": "VAT number (optional)",
+    "businessVatPlaceholder": "E.g. ESB12345678",
+    "businessPhone": "Business phone (optional)",
+    "businessPhonePlaceholder": "E.g. 961668882"
   },
   "indexPage": {
     "errorLoadingData": "Error loading data",
@@ -1022,5 +1029,23 @@
     "extracting": "Extracting data...",
     "analyzing": "Analyzing products...",
     "saving": "Saving..."
+  },
+  "supplierConfirm": {
+    "title": "Confirm supplier name",
+    "description": "OCR detected a supplier name. Confirm it, pick an existing supplier, or correct it before saving.",
+    "detectedLabel": "Name detected by OCR",
+    "ownBusinessWarning": "This name matches your own business, not a supplier. Pick the real supplier from the list.",
+    "existingMatch": "Matched existing supplier {name}",
+    "newSupplierWarning": "This is a new supplier. Check the name or pick an already saved supplier with one tap.",
+    "useSuggested": "Use {name}",
+    "confirmCorrect": "Confirm correct name",
+    "createNew": "Create new supplier",
+    "pickExisting": "Pick an existing supplier",
+    "editName": "Edit name",
+    "editPlaceholder": "Enter the correct supplier name",
+    "confirmEdit": "Confirm edit",
+    "cancel": "Cancel",
+    "cannotSaveOwnBusiness": "Your own business cannot be saved as a supplier. Pick the real supplier.",
+    "scanCancelled": "Scan cancelled: choose the supplier to save the invoice."
   }
 }

@@ -908,7 +908,14 @@
     "deleteAccountConfirmLabel": "Įveskite {word} patvirtinimui",
     "deleteAccountSuccess": "Paskyra sėkmingai ištrinta. Visi duomenys buvo pašalinti.",
     "deleteAccountError": "Klaida trinant paskyrą. Bandykite dar kartą vėliau.",
-    "deleting": "Trinama..."
+    "deleting": "Trinama...",
+    "storeNameCannotBeEmpty": "Įmonės pavadinimas negali būti tuščias",
+    "storeNameUpdated": "Įmonės pavadinimas atnaujintas",
+    "storeNameOcrHint": "Naudokite teisinį savo įmonės pavadinimą. Tai taip pat neleidžia OCR supainioti jūsų restorano su tiekėju.",
+    "businessVat": "PVM kodas (nebūtina)",
+    "businessVatPlaceholder": "Pvz. LT123456789",
+    "businessPhone": "Įmonės telefonas (nebūtina)",
+    "businessPhonePlaceholder": "Pvz. 861234567"
   },
   "indexPage": {
     "errorLoadingData": "Klaida įkeliant duomenis",
@@ -1387,5 +1394,23 @@
     "extracting": "Ištraukiami duomenys...",
     "analyzing": "Analizuojami produktai...",
     "saving": "Išsaugoma..."
+  },
+  "supplierConfirm": {
+    "title": "Patvirtinkite tiekėjo pavadinimą",
+    "description": "OCR aptiko tiekėjo pavadinimą. Patvirtinkite jį, pasirinkite esamą tiekėją arba pataisykite prieš išsaugodami.",
+    "detectedLabel": "OCR aptiktas pavadinimas",
+    "ownBusinessWarning": "Šis pavadinimas sutampa su jūsų įmone, o ne su tiekėju. Pasirinkite tikrą tiekėją iš sąrašo.",
+    "existingMatch": "Rastas esamas tiekėjas {name}",
+    "newSupplierWarning": "Tai naujas tiekėjas. Patikrinkite pavadinimą arba vienu palietimu pasirinkite jau išsaugotą tiekėją.",
+    "useSuggested": "Naudoti {name}",
+    "confirmCorrect": "Patvirtinti teisingą pavadinimą",
+    "createNew": "Sukurti naują tiekėją",
+    "pickExisting": "Pasirinkti esamą tiekėją",
+    "editName": "Redaguoti pavadinimą",
+    "editPlaceholder": "Įveskite teisingą tiekėjo pavadinimą",
+    "confirmEdit": "Patvirtinti pakeitimą",
+    "cancel": "Atšaukti",
+    "cannotSaveOwnBusiness": "Negalima išsaugoti savo įmonės kaip tiekėjo. Pasirinkite tikrą tiekėją.",
+    "scanCancelled": "Nuskaitymas atšauktas: pasirinkite tiekėją, kad išsaugotumėte sąskaitą."
   }
 }

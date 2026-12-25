@@ -515,7 +515,14 @@
     "deleteAccountConfirmLabel": "Escribe {word} para confirmar",
     "deleteAccountSuccess": "Cuenta eliminada con éxito. Todos los datos han sido eliminados.",
     "deleteAccountError": "Error al eliminar la cuenta. Inténtalo de nuevo más tarde.",
-    "deleting": "Eliminando..."
+    "deleting": "Eliminando...",
+    "storeNameCannotBeEmpty": "El nombre del negocio no puede estar vacío",
+    "storeNameUpdated": "Nombre del negocio actualizado",
+    "storeNameOcrHint": "Usa el nombre legal de tu negocio. También evita que el OCR confunda tu restaurante con un proveedor.",
+    "businessVat": "NIF/CIF (opcional)",
+    "businessVatPlaceholder": "Ej. B12345678",
+    "businessPhone": "Teléfono del negocio (opcional)",
+    "businessPhonePlaceholder": "Ej. 961668882"
   },
   "indexPage": {
     "errorLoadingData": "Error al cargar datos",
@@ -1020,5 +1027,23 @@
     "extracting": "Extrayendo datos...",
     "analyzing": "Analizando productos...",
     "saving": "Guardando..."
+  },
+  "supplierConfirm": {
+    "title": "Confirmar nombre del proveedor",
+    "description": "El OCR detectó un nombre de proveedor. Confírmalo, elige un proveedor existente o corrígelo antes de guardar.",
+    "detectedLabel": "Nombre detectado por el OCR",
+    "ownBusinessWarning": "Este nombre coincide con tu propio negocio, no con un proveedor. Elige el proveedor real de la lista.",
+    "existingMatch": "Coincide con el proveedor existente {name}",
+    "newSupplierWarning": "Este es un proveedor nuevo. Revisa el nombre o elige un proveedor ya guardado con un toque.",
+    "useSuggested": "Usar {name}",
+    "confirmCorrect": "Confirmar nombre correcto",
+    "createNew": "Crear proveedor nuevo",
+    "pickExisting": "Elegir un proveedor existente",
+    "editName": "Editar nombre",
+    "editPlaceholder": "Introduce el nombre correcto del proveedor",
+    "confirmEdit": "Confirmar cambio",
+    "cancel": "Cancelar",
+    "cannotSaveOwnBusiness": "No se puede guardar tu propio negocio como proveedor. Elige el proveedor real.",
+    "scanCancelled": "Escaneo cancelado: elige el proveedor para guardar la factura."
   }
 }

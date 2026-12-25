@@ -1418,6 +1418,7 @@
   "productNamePlaceholder": "Pvz.: Pomidorai, Raudonasis vynas, Duona...",
   "searchProductPlaceholder": "Ieškoti produkto pavadinimo...",
   "anomalousPriceChange": "Neįprastas pokytis",
+  "previousInvoicePrice": "nuo {price}",
   "priceChangedFilter": "Kainos pasikeitė",
   "allProductsFilter": "Visi produktai",
   "comparisonProductAMissing": "Produktas A nepasirinktas",

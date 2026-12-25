@@ -39,6 +39,7 @@ const REQUIRED_KEYS = [
   'productNamePlaceholder',
   'searchProductPlaceholder',
   'anomalousPriceChange',
+  'previousInvoicePrice',
   'priceChangedFilter',
   'allProductsFilter',
   'comparisonProductAMissing',

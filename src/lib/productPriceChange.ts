@@ -4,6 +4,8 @@ export const PRICE_EQUALITY_TOLERANCE = 0.001;
 export const DEFAULT_PRICE_CHANGE_THRESHOLD = 10;
 export const ANOMALOUS_PRICE_CHANGE_PCT = 50;
 export const DASHBOARD_PRICE_CHANGE_DAYS = 30;
+export const DISCOUNT_EXPLAINED_PERCENT_TOLERANCE = 1.5;
+export const DISCOUNT_EXPLAINED_PRICE_TOLERANCE = 0.03;
 
 export interface PriceHistoryEntry {
   price: number;
@@ -45,17 +47,58 @@ export function getProductPriceHistory(product: Product | Partial<Product>): Pri
   return Array.isArray(history) ? history.filter((entry) => toFiniteNumber(entry?.price) !== null) : [];
 }
 
-function changeFromPair(previousPrice: number, currentPrice: number): ProductPriceChange | null {
+export function getProductDiscountPercent(product: Product | Partial<Product>): number {
+  const p = product as Product;
+  for (const value of [p.discount_percent, p.discountPercent, p.discount]) {
+    const n = toFiniteNumber(value);
+    if (n !== null && n > 0) return n;
+  }
+  return 0;
+}
+
+/**
+ * A drop is explained by the invoice discount when the new price matches
+ * previousPrice * (1 - discountPercent/100) within rounding tolerance.
+ * Price increases are never explained by a discount.
+ */
+export function isPriceDropExplainedByDiscount(
+  previousPrice: number,
+  currentPrice: number,
+  changePercent: number,
+  discountPercent: number
+): boolean {
+  if (!(discountPercent > 0) || !(currentPrice < previousPrice) || !(previousPrice > 0)) {
+    return false;
+  }
+  const expectedPrice = previousPrice * (1 - discountPercent / 100);
+  const percentMatch =
+    Math.abs(changePercent + discountPercent) <= DISCOUNT_EXPLAINED_PERCENT_TOLERANCE;
+  const priceMatch = Math.abs(expectedPrice - currentPrice) <= DISCOUNT_EXPLAINED_PRICE_TOLERANCE;
+  return percentMatch || priceMatch;
+}
+
+function changeFromPair(
+  previousPrice: number,
+  currentPrice: number,
+  discountPercent = 0
+): ProductPriceChange | null {
   if (!(previousPrice > 0) || !Number.isFinite(currentPrice)) return null;
   if (pricesEqual(previousPrice, currentPrice)) return null;
   const changePercent = ((currentPrice - previousPrice) / previousPrice) * 100;
+  const isLargeSwing = Math.abs(changePercent) >= ANOMALOUS_PRICE_CHANGE_PCT;
+  const explainedByDiscount = isPriceDropExplainedByDiscount(
+    previousPrice,
+    currentPrice,
+    changePercent,
+    discountPercent
+  );
   return {
     previousPrice,
     currentPrice,
     changePercent,
     isIncrease: changePercent > 0,
     isDecrease: changePercent < 0,
-    isAnomalous: Math.abs(changePercent) >= ANOMALOUS_PRICE_CHANGE_PCT,
+    isAnomalous: isLargeSwing && !explainedByDiscount,
   };
 }
 
@@ -71,10 +114,11 @@ export function getProductPriceChange(
   if (currentPrice === null) return null;
 
   const previousPrice = toFiniteNumber(product.previous_price);
+  const discountPercent = getProductDiscountPercent(product);
   let change: ProductPriceChange | null = null;
 
   if (previousPrice !== null && previousPrice > 0) {
-    change = changeFromPair(previousPrice, currentPrice);
+    change = changeFromPair(previousPrice, currentPrice, discountPercent);
   }
 
   if (!change) {
@@ -86,7 +130,7 @@ export function getProductPriceChange(
       const latest = toFiniteNumber(sorted[0]?.price);
       const prior = toFiniteNumber(sorted[1]?.price);
       if (latest !== null && prior !== null) {
-        change = changeFromPair(prior, latest);
+        change = changeFromPair(prior, latest, discountPercent);
       }
     }
   }

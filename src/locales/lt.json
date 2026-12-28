@@ -810,7 +810,12 @@
     "syncingWithStripe": "Sinchronizuojama su Stripe...",
     "planUpdatedTo": "Planas atnaujintas į",
     "planActivated": "Planas aktyvuotas!",
-    "planActivatedDesc": "Jūsų naujas planas sėkmingai aktyvuotas."
+    "planActivatedDesc": "Jūsų naujas planas sėkmingai aktyvuotas.",
+    "storeManagedNote": "Tvarkykite arba atšaukite prenumeratą per Google Play arba App Store.",
+    "subscribeInAppTitle": "Prenumeruokite RESTOS programėlėje",
+    "subscribeInAppDesc": "Mokami planai perkami RESTOS mobiliojoje programėlėje per App Store arba Google Play.",
+    "openAppStore": "Atidaryti App Store",
+    "openGooglePlay": "Atidaryti Google Play"
   },
   "settingsSection": {
     "errorSavingCountry": "Nepavyko išsaugoti šalies",

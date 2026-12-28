@@ -6,16 +6,79 @@ export type PaidPlan = 'basic' | 'pro' | 'premium'
 // Twinr-generated product IDs (Twinr 1.13)
 export const TWINR_PRODUCT_IDS = { basic: 'TWIAP233', pro: 'TWIAP18', premium: 'TWIAP458' } as const
 
-type TwinrWindow = Window & {
-  twinr_iap_purchase?: (productId: string) => unknown
-  twinr_identify?: (info: { user_id: string; email?: string }) => unknown
+export const APP_STORE_URL = 'https://apps.apple.com/app/restos/id6756174815'
+export const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.restora1.app'
+
+type TwinrPurchaseFn = (productId: string) => unknown
+type TwinrIdentifyFn = (info: { user_id: string; email?: string }) => unknown
+
+type FlutterInAppWebView = {
+  callHandler?: (handlerName: string, ...args: unknown[]) => unknown
 }
 
-/** True when RESTOS runs inside the Twinr mobile app (never use Stripe Checkout there). */
-export function isTwinrApp(): boolean {
-  if (typeof window === 'undefined') return false
-  const w = window as TwinrWindow
-  if (typeof w.twinr_iap_purchase === 'function') return true
+type TwinrWindow = Window & {
+  twinr_iap_purchase?: TwinrPurchaseFn
+  twinr_identify?: TwinrIdentifyFn
+  flutter_inappwebview?: FlutterInAppWebView
+}
+
+// Twinr injects these as top-level `const` bindings, which are NOT attached to `window`.
+declare const twinr_iap_purchase: TwinrPurchaseFn | undefined
+declare const twinr_identify: TwinrIdentifyFn | undefined
+
+function getFlutterBridge(): FlutterInAppWebView | undefined {
+  if (typeof window === 'undefined') return undefined
+  try {
+    const bridge = (window as TwinrWindow).flutter_inappwebview
+    if (bridge && typeof bridge.callHandler === 'function') return bridge
+  } catch {
+    /* ignore */
+  }
+  return undefined
+}
+
+/** Safe lookup of Twinr's lexical `twinr_iap_purchase` (top-level const, not on window). */
+function getLexicalTwinrIapPurchase(): TwinrPurchaseFn | undefined {
+  try {
+    if (typeof twinr_iap_purchase === 'function') return twinr_iap_purchase
+  } catch {
+    // ReferenceError when the injected binding is missing or the snippet failed to parse
+  }
+  return undefined
+}
+
+function getWindowTwinrIapPurchase(): TwinrPurchaseFn | undefined {
+  if (typeof window === 'undefined') return undefined
+  try {
+    const fn = (window as TwinrWindow).twinr_iap_purchase
+    if (typeof fn === 'function') return fn
+  } catch {
+    /* ignore */
+  }
+  return undefined
+}
+
+function getLexicalTwinrIdentify(): TwinrIdentifyFn | undefined {
+  try {
+    if (typeof twinr_identify === 'function') return twinr_identify
+  } catch {
+    /* ignore */
+  }
+  return undefined
+}
+
+function getWindowTwinrIdentify(): TwinrIdentifyFn | undefined {
+  if (typeof window === 'undefined') return undefined
+  try {
+    const fn = (window as TwinrWindow).twinr_identify
+    if (typeof fn === 'function') return fn
+  } catch {
+    /* ignore */
+  }
+  return undefined
+}
+
+function hasTwinrUserAgent(): boolean {
   try {
     return /twnr_mobile_app_agent/i.test(navigator.userAgent || '')
   } catch {
@@ -23,33 +86,92 @@ export function isTwinrApp(): boolean {
   }
 }
 
+/**
+ * True when RESTOS runs inside the Twinr mobile app.
+ * Build 26 exposes `window.flutter_inappwebview.callHandler` even when
+ * `window.twinr_iap_purchase` is missing (injected as a top-level const)
+ * and the custom Twinr User-Agent is off.
+ */
+export function isTwinrApp(): boolean {
+  if (typeof window === 'undefined') return false
+  if (getFlutterBridge()) return true
+  if (getLexicalTwinrIapPurchase()) return true
+  if (getWindowTwinrIapPurchase()) return true
+  return hasTwinrUserAgent()
+}
+
+async function invokeNativeHandler(productId: string): Promise<boolean> {
+  const bridge = getFlutterBridge()
+  if (!bridge?.callHandler) return false
+  try {
+    await Promise.resolve(bridge.callHandler('iapPurchase', productId))
+    return true
+  } catch (err) {
+    console.warn('[Twinr IAP] flutter_inappwebview.callHandler(iapPurchase) failed:', err)
+    return false
+  }
+}
+
+async function invokePurchaseFn(fn: TwinrPurchaseFn | undefined, productId: string): Promise<boolean> {
+  if (!fn) return false
+  try {
+    await Promise.resolve(fn(productId))
+    return true
+  } catch (err) {
+    console.warn('[Twinr IAP] twinr_iap_purchase failed:', err)
+    return false
+  }
+}
+
+function openTwinrPurchaseUrl(productId: string): void {
+  const url = 'inapppurchase://twinr.dev?product_id=' + productId
+  try {
+    window.location.href = url
+  } catch (err) {
+    console.warn('[Twinr IAP] Could not open native purchase URL:', err)
+    try {
+      window.location.assign(url)
+    } catch (assignErr) {
+      console.warn('[Twinr IAP] location.assign fallback failed:', assignErr)
+    }
+  }
+}
+
 /** Tells Twinr who is signed in, so the purchase webhook can attribute the purchase. */
 export async function identifyTwinrUser(user?: { id?: string; email?: string | null }): Promise<void> {
   if (!user?.id || typeof window === 'undefined') return
-  const w = window as TwinrWindow
-  if (typeof w.twinr_identify !== 'function') return
+  const payload = { user_id: user.id, email: user.email ?? undefined }
+  const identify = getWindowTwinrIdentify() ?? getLexicalTwinrIdentify()
+  if (!identify) return
   try {
-    await Promise.resolve(w.twinr_identify({ user_id: user.id, email: user.email ?? undefined }))
+    await Promise.resolve(identify(payload))
   } catch (err) {
     console.warn('[Twinr IAP] twinr_identify failed:', err)
   }
 }
 
-/** Starts the native store purchase flow for a plan. */
+/**
+ * Starts the native store purchase flow for a plan.
+ * Tries the Flutter JS bridge first (build 26), then Twinr's JS helpers,
+ * then the `inapppurchase://` URL scheme. Never throws to the caller.
+ */
 export async function startTwinrPurchase(
   plan: PaidPlan,
   user?: { id?: string; email?: string | null },
 ): Promise<void> {
-  const w = window as TwinrWindow
   const productId = TWINR_PRODUCT_IDS[plan]
 
-  await identifyTwinrUser(user)
-
-  if (typeof w.twinr_iap_purchase === 'function') {
-    w.twinr_iap_purchase(productId)
-    return
+  try {
+    await identifyTwinrUser(user)
+  } catch (err) {
+    console.warn('[Twinr IAP] identify before purchase failed:', err)
   }
-  window.location.href = 'inapppurchase://twinr.dev?product_id=' + productId
+
+  if (await invokeNativeHandler(productId)) return
+  if (await invokePurchaseFn(getLexicalTwinrIapPurchase(), productId)) return
+  if (await invokePurchaseFn(getWindowTwinrIapPurchase(), productId)) return
+
+  openTwinrPurchaseUrl(productId)
 }
 
 // ── Return from a Twinr purchase ────────────────────────────────────────────

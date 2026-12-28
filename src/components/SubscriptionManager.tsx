@@ -2,14 +2,28 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Check, Loader2, ExternalLink, Clock, AlertTriangle, Shield, Zap, Crown, RefreshCw } from 'lucide-react'
+import { Check, Loader2, Clock, AlertTriangle, Shield, Zap, Crown, RefreshCw } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useToast } from '@/hooks/use-toast'
 import { useLanguage } from '@/lib/i18n'
 import { getCurrencySymbol } from '@/lib/currency'
 import { useSettings } from '@/hooks/useSettings'
 import { PLAN_LIMITS } from '@/lib/subscriptionService'
-import { isTwinrApp, startTwinrPurchase, SUBSCRIPTION_REFRESH_EVENT, type PaidPlan } from '@/lib/twinrIap'
+import {
+  APP_STORE_URL,
+  GOOGLE_PLAY_URL,
+  isTwinrApp,
+  startTwinrPurchase,
+  SUBSCRIPTION_REFRESH_EVENT,
+  type PaidPlan,
+} from '@/lib/twinrIap'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
 // ✅ CRITICAL: Must match the actual invoices table name used in storage.ts
 const INVOICES_TABLE = 'app_43909_invoices'
@@ -72,22 +86,12 @@ const LANGUAGE_LOCALE_MAP: Record<string, string> = {
   lt: 'lt-LT',
 }
 
-const STORE_MANAGED_NOTE: Record<string, string> = {
-  it: "Il tuo abbonamento si gestisce o si disdice da Google Play o dall'App Store.",
-  en: 'Manage or cancel your subscription in Google Play or the App Store.',
-  es: 'Gestiona o cancela tu suscripción en Google Play o en el App Store.',
-  fr: "Gérez ou annulez votre abonnement dans Google Play ou l'App Store.",
-  de: 'Verwalten oder kündigen Sie Ihr Abonnement bei Google Play oder im App Store.',
-  lt: 'Tvarkykite arba atšaukite prenumeratą per Google Play arba App Store.',
-}
-
 export function SubscriptionManager() {
-  const inTwinrApp = isTwinrApp()
   const { t, language } = useLanguage()
   const { toast } = useToast()
   const { settings } = useSettings()
   const [loading, setLoading] = useState(false)
-  const [portalLoading, setPortalLoading] = useState(false)
+  const [storePromptOpen, setStorePromptOpen] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [currentSubscription, setCurrentSubscription] = useState<SubscriptionData | null>(null)
   const [daysUntilRenewal, setDaysUntilRenewal] = useState<number>(0)
@@ -599,41 +603,24 @@ export function SubscriptionManager() {
       return
     }
 
+    // Regular browsers cannot start store billing; send the user to the mobile apps.
+    if (!isTwinrApp()) {
+      setStorePromptOpen(true)
+      return
+    }
+
     setLoading(true)
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        toast({
-          title: t('subscriptions.loginRequired'),
-          variant: 'destructive'
-        })
-        return
-      }
-
-      // Inside the Twinr mobile app, use native store billing (Google Play / App Store).
-      // Stripe Checkout must never open inside the app.
-      if (isTwinrApp()) {
-        const plan = planType.toLowerCase()
-        if (plan === 'basic' || plan === 'pro' || plan === 'premium') {
-          await startTwinrPurchase(plan as PaidPlan, { id: user.id, email: user.email })
-        }
-        return
-      }
-
-      const { data, error } = await supabase.functions.invoke('create-checkout-session', {
-        body: { 
-          priceId,
-          planType: planType.toUpperCase()
-        }
-      })
-
-      if (error) throw error
-
-      if (data?.url) {
-        window.location.href = data.url
+      const plan = planType.toLowerCase()
+      if (plan === 'basic' || plan === 'pro' || plan === 'premium') {
+        await startTwinrPurchase(
+          plan as PaidPlan,
+          user ? { id: user.id, email: user.email } : undefined,
+        )
       }
     } catch (error: unknown) {
-      console.error('Error creating checkout session:', error)
+      console.error('Error starting subscription:', error)
       toast({
         title: t('subscriptions.errorCheckout'),
         description: error instanceof Error ? error.message : String(error),
@@ -641,45 +628,6 @@ export function SubscriptionManager() {
       })
     } finally {
       setLoading(false)
-    }
-  }
-
-  const handleManageSubscription = async () => {
-    // Stripe Customer Portal must never open inside the Twinr mobile app.
-    if (isTwinrApp()) return
-
-    setPortalLoading(true)
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        toast({
-          title: t('subscriptions.loginRequired'),
-          variant: 'destructive'
-        })
-        return
-      }
-
-      const { data, error } = await supabase.functions.invoke('create-portal-session')
-
-      if (error) throw error
-
-      if (data?.url) {
-        // Use window.location.href as fallback for mobile browsers
-        // where window.open('_blank') is blocked by popup blockers
-        const newWindow = window.open(data.url, '_blank')
-        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-          window.location.href = data.url
-        }
-      }
-    } catch (error: unknown) {
-      console.error('Error opening customer portal:', error)
-      toast({
-        title: t('subscriptions.errorPortal'),
-        description: error instanceof Error ? error.message : String(error),
-        variant: 'destructive'
-      })
-    } finally {
-      setPortalLoading(false)
     }
   }
 
@@ -931,28 +879,10 @@ export function SubscriptionManager() {
               </div>
             )}
 
-            {/* ── Manage Subscription Button (only for paid plans with Stripe) ── */}
-            {sub.stripe_customer_id && !inTwinrApp && (
-              <div className="flex justify-end pt-2 border-t">
-                <Button
-                  variant="outline"
-                  onClick={handleManageSubscription}
-                  disabled={portalLoading}
-                >
-                  {portalLoading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <ExternalLink className="mr-2 h-4 w-4" />
-                  )}
-                  {t('subscriptions.manageSubscription')}
-                </Button>
-              </div>
-            )}
-
-            {/* ── In the Twinr app, subscriptions are managed in the store ── */}
-            {inTwinrApp && sub.subscription_type !== 'free' && (
+            {/* ── Paid subscriptions are managed in Google Play / the App Store ── */}
+            {sub.subscription_type !== 'free' && (
               <div className="pt-2 border-t">
-                <p className="text-sm text-muted-foreground">{STORE_MANAGED_NOTE[language] ?? STORE_MANAGED_NOTE.en}</p>
+                <p className="text-sm text-muted-foreground">{t('subscriptions.storeManagedNote')}</p>
               </div>
             )}
 
@@ -1051,6 +981,37 @@ export function SubscriptionManager() {
           })}
         </div>
       </div>
+
+      <Dialog open={storePromptOpen} onOpenChange={setStorePromptOpen}>
+        <DialogContent className="max-w-md" data-testid="store-subscribe-dialog">
+          <DialogHeader>
+            <DialogTitle>{t('subscriptions.subscribeInAppTitle')}</DialogTitle>
+            <DialogDescription>{t('subscriptions.subscribeInAppDesc')}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3 pt-2">
+            <Button asChild className="w-full min-h-[44px]">
+              <a
+                href={APP_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="app-store-link"
+              >
+                {t('subscriptions.openAppStore')}
+              </a>
+            </Button>
+            <Button asChild variant="outline" className="w-full min-h-[44px]">
+              <a
+                href={GOOGLE_PLAY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="google-play-link"
+              >
+                {t('subscriptions.openGooglePlay')}
+              </a>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -517,7 +517,12 @@
     "syncingWithStripe": "Syncing with Stripe...",
     "planUpdatedTo": "Plan updated to",
     "planActivated": "Plan activated!",
-    "planActivatedDesc": "Your new plan has been activated successfully."
+    "planActivatedDesc": "Your new plan has been activated successfully.",
+    "storeManagedNote": "Manage or cancel your subscription in Google Play or the App Store.",
+    "subscribeInAppTitle": "Subscribe in the RESTOS app",
+    "subscribeInAppDesc": "Paid plans are purchased in the RESTOS mobile app through the App Store or Google Play.",
+    "openAppStore": "Open the App Store",
+    "openGooglePlay": "Open Google Play"
   },
   "invoicesSection": {
     "loadingInvoices": "Loading invoices...",

@@ -417,7 +417,12 @@
     "syncingWithStripe": "Synchronisierung mit Stripe...",
     "planUpdatedTo": "Plan aktualisiert auf",
     "planActivated": "Plan aktiviert!",
-    "planActivatedDesc": "Ihr neuer Plan wurde erfolgreich aktiviert."
+    "planActivatedDesc": "Ihr neuer Plan wurde erfolgreich aktiviert.",
+    "storeManagedNote": "Verwalten oder kündigen Sie Ihr Abonnement bei Google Play oder im App Store.",
+    "subscribeInAppTitle": "In der RESTOS-App abonnieren",
+    "subscribeInAppDesc": "Kostenpflichtige Pläne werden in der RESTOS-Mobile-App über den App Store oder Google Play gekauft.",
+    "openAppStore": "App Store öffnen",
+    "openGooglePlay": "Google Play öffnen"
   },
   "settingsSection": {
     "errorSavingCountry": "Land kann nicht gespeichert werden",

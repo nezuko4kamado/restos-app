@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogOverlay } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { InvoiceScanProgressDialog } from '@/components/InvoiceScanProgressDialog';
 import { Scan } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Product, Supplier, Settings } from '@/types';
@@ -915,102 +915,14 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
         onChange={handleFileUpload}
       />
       {/* OCR Loading Dialog - Pure Glassmorphism WITHOUT dark overlay */}
-      {uploading && (
-        <Dialog open={uploading} onOpenChange={() => {}}>
-          <DialogOverlay className="!bg-transparent backdrop-blur-sm" />
-          <DialogContent 
-            className="w-[calc(100%-2rem)] max-w-md !bg-transparent !backdrop-blur-2xl !border-2 !border-white/30 dark:!border-white/10 !shadow-[0_8px_32px_0_rgba(31,38,135,0.37)]"
-            style={{
-              backdropFilter: 'blur(25px) saturate(200%)',
-              WebkitBackdropFilter: 'blur(25px) saturate(200%)',
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
-            }}
-            onInteractOutside={(e) => e.preventDefault()}
-          >
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 sm:gap-3 text-base sm:text-lg font-semibold">
-                <div className="relative">
-                  <div className="absolute inset-0 rounded-full bg-blue-500/30 blur-lg animate-pulse"></div>
-                  <div className="relative animate-spin rounded-full h-6 w-6 sm:h-7 sm:w-7 border-3 border-transparent border-t-blue-500 border-r-blue-500 shadow-lg"></div>
-                </div>
-                <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-blue-600 bg-clip-text text-transparent font-bold text-sm sm:text-base">
-                  {language === 'it' ? 'Analisi fattura in corso...' : 'Analyzing invoice...'}
-                </span>
-              </DialogTitle>
-            </DialogHeader>
-            <div className="space-y-3 sm:space-y-4 py-4 sm:py-6">
-              {totalPages > 1 && (
-                <div 
-                  className="relative overflow-hidden rounded-xl p-4 sm:p-5 border border-white/20 shadow-xl"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%)',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
-                  }}
-                >
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    <div className="text-2xl sm:text-3xl drop-shadow-lg">📄</div>
-                    <div>
-                      <p className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-400 uppercase tracking-wider font-semibold">
-                        {language === 'it' ? 'Pagina' : 'Page'}
-                      </p>
-                      <p className="text-xl sm:text-2xl font-black bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                        {currentPage}/{totalPages}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-              
-              {processingSupplier && (
-                <div 
-                  className="relative overflow-hidden rounded-xl p-4 sm:p-5 border border-white/20 shadow-xl animate-in fade-in slide-in-from-bottom-3 duration-500"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.15) 100%)',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
-                  }}
-                >
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    <div className="text-2xl sm:text-3xl drop-shadow-lg">🏢</div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-400 uppercase tracking-wider font-semibold">
-                        {language === 'it' ? 'Fornitore' : 'Supplier'}
-                      </p>
-                      <p className="text-lg sm:text-xl font-black bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent truncate">
-                        {processingSupplier}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-              
-              {processingProductCount > 0 && (
-                <div 
-                  className="relative overflow-hidden rounded-xl p-4 sm:p-5 border border-white/20 shadow-xl animate-in fade-in slide-in-from-bottom-3 duration-500"
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(251, 146, 60, 0.15) 0%, rgba(245, 158, 11, 0.15) 100%)',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
-                  }}
-                >
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    <div className="text-2xl sm:text-3xl drop-shadow-lg">📦</div>
-                    <div>
-                      <p className="text-[10px] sm:text-xs text-slate-600 dark:text-slate-400 uppercase tracking-wider font-semibold">
-                        {language === 'it' ? 'Prodotti estratti' : 'Products extracted'}
-                      </p>
-                      <p className="text-xl sm:text-2xl font-black bg-gradient-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
-                        {processingProductCount}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      <InvoiceScanProgressDialog
+        open={uploading}
+        language={language}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        processingSupplier={processingSupplier}
+        processingProductCount={processingProductCount}
+      />
 
       <OcrErrorDialog
         open={ocrErrorOpen}

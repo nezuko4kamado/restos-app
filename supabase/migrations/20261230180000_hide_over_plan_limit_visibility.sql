@@ -1,6 +1,8 @@
--- Hide products and invoices above the current plan limit.
+-- Hide products above the current plan catalog limit.
+-- Free plans also hide invoices beyond the 10 most recent.
+-- Paid plans keep every historical invoice visible; their invoice cap is monthly insert-only.
 -- Rows are never deleted. Changing plan recalculates visibility.
--- Premium, paid, and lifetime_premium_accounts stay unlimited.
+-- Premium and lifetime_premium_accounts stay unlimited.
 -- Existing insert triggers (trg_enforce_products_limit / trg_enforce_invoices_limit) are unchanged.
 
 CREATE OR REPLACE FUNCTION public.plan_catalog_limits_for_user(p_user_id uuid)
@@ -8,6 +10,7 @@ RETURNS TABLE (
   subscription_type text,
   products_limit integer,
   invoices_limit integer,
+  invoices_visibility_limit integer,
   is_unlimited boolean
 )
 LANGUAGE plpgsql
@@ -24,6 +27,7 @@ BEGIN
     subscription_type := 'free';
     products_limit := 150;
     invoices_limit := 10;
+    invoices_visibility_limit := 10;
     is_unlimited := false;
     RETURN NEXT;
     RETURN;
@@ -35,6 +39,7 @@ BEGIN
     subscription_type := 'premium';
     products_limit := -1;
     invoices_limit := -1;
+    invoices_visibility_limit := -1;
     is_unlimited := true;
     RETURN NEXT;
     RETURN;
@@ -50,6 +55,7 @@ BEGIN
     subscription_type := 'premium';
     products_limit := -1;
     invoices_limit := -1;
+    invoices_visibility_limit := -1;
     is_unlimited := true;
     RETURN NEXT;
     RETURN;
@@ -61,6 +67,7 @@ BEGIN
     subscription_type := CASE WHEN v_type = 'paid' THEN 'premium' ELSE v_type END;
     products_limit := -1;
     invoices_limit := -1;
+    invoices_visibility_limit := -1;
     is_unlimited := true;
     RETURN NEXT;
     RETURN;
@@ -77,6 +84,8 @@ BEGIN
     WHEN 'pro' THEN 50
     ELSE 10
   END;
+  -- Paid invoice caps are monthly insert limits only. Visibility stays unlimited.
+  invoices_visibility_limit := CASE WHEN v_type = 'free' THEN 10 ELSE -1 END;
   is_unlimited := false;
   RETURN NEXT;
 END;
@@ -134,7 +143,7 @@ AS $$
 DECLARE
   v_limit integer;
 BEGIN
-  SELECT l.invoices_limit INTO v_limit
+  SELECT l.invoices_visibility_limit INTO v_limit
   FROM public.plan_catalog_limits_for_user(p_user_id) l;
 
   IF v_limit IS NULL OR v_limit = -1 THEN
@@ -260,6 +269,7 @@ BEGIN
     'subscription_type', v_limits.subscription_type,
     'products_limit', v_limits.products_limit,
     'invoices_limit', v_limits.invoices_limit,
+    'invoices_visibility_limit', v_limits.invoices_visibility_limit,
     'is_unlimited', v_limits.is_unlimited,
     'products_total', v_products_total,
     'products_visible', v_products_visible,
@@ -331,6 +341,6 @@ GRANT SELECT ON public.visible_invoices TO authenticated;
 COMMENT ON VIEW public.visible_products IS
   'Products visible under the current plan. Overflow rows stay in public.products and reappear after an upgrade.';
 COMMENT ON VIEW public.visible_invoices IS
-  'Invoices visible under the current plan. Overflow rows stay in public.app_43909_invoices and reappear after an upgrade.';
+  'Invoices visible under the current plan. Paid plans show every historical invoice. Free plans keep the 10 most recent and hide the rest without deleting them.';
 COMMENT ON FUNCTION public.get_plan_visibility_summary() IS
   'Returns total, visible, and hidden product/invoice counts for the signed-in user. Used by limit checks and the hidden-items banner.';

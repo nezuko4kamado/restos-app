@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   hiddenCountsFromTotals,
   invoiceRecencyMs,
+  invoiceVisibilityLimitForPlan,
   productRecencyMs,
   selectVisibleInvoices,
   selectVisibleProducts,
@@ -35,12 +36,24 @@ describe('plan visibility ranking', () => {
     expect(selectVisibleInvoices(invoices, 2).map((invoice) => invoice.id)).toEqual(['mar', 'feb'])
   })
 
-  it('counts hidden overflow from plan limits', () => {
-    expect(hiddenCountsFromTotals(420, 25, 300, 20)).toEqual({
+  it('hides overflow products on Basic but keeps every historical invoice visible', () => {
+    expect(invoiceVisibilityLimitForPlan('basic')).toBe(-1)
+    expect(invoiceVisibilityLimitForPlan('pro')).toBe(-1)
+    expect(hiddenCountsFromTotals(420, 60, 300, invoiceVisibilityLimitForPlan('basic'))).toEqual({
       products_visible: 300,
       products_hidden: 120,
-      invoices_visible: 20,
-      invoices_hidden: 5,
+      invoices_visible: 60,
+      invoices_hidden: 0,
+    })
+  })
+
+  it('hides Free invoices beyond the 10 most recent', () => {
+    expect(invoiceVisibilityLimitForPlan('free')).toBe(10)
+    expect(hiddenCountsFromTotals(160, 14, 150, invoiceVisibilityLimitForPlan('free'))).toEqual({
+      products_visible: 150,
+      products_hidden: 10,
+      invoices_visible: 10,
+      invoices_hidden: 4,
     })
   })
 

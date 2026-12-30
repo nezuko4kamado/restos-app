@@ -6,6 +6,7 @@ export type PlanVisibilitySummary = {
   subscription_type: string
   products_limit: number
   invoices_limit: number
+  invoices_visibility_limit: number
   is_unlimited: boolean
   products_total: number
   products_visible: number
@@ -40,6 +41,7 @@ const EMPTY_SUMMARY: PlanVisibilitySummary = {
   subscription_type: 'premium',
   products_limit: -1,
   invoices_limit: -1,
+  invoices_visibility_limit: -1,
   is_unlimited: true,
   products_total: 0,
   products_visible: 0,
@@ -92,14 +94,21 @@ export function selectVisibleInvoices<T extends RecencyInvoice>(invoices: T[], l
     .slice(0, Math.max(limit, 0))
 }
 
+export function invoiceVisibilityLimitForPlan(plan?: string | null): number {
+  const normalized = (plan || 'free').toLowerCase()
+  return normalized === 'free' ? 10 : -1
+}
+
 export function hiddenCountsFromTotals(
   productsTotal: number,
   invoicesTotal: number,
   productsLimit: number,
-  invoicesLimit: number,
+  invoicesVisibilityLimit: number,
 ): Pick<PlanVisibilitySummary, 'products_visible' | 'products_hidden' | 'invoices_visible' | 'invoices_hidden'> {
   const productsVisible = productsLimit === -1 ? productsTotal : Math.min(productsTotal, Math.max(productsLimit, 0))
-  const invoicesVisible = invoicesLimit === -1 ? invoicesTotal : Math.min(invoicesTotal, Math.max(invoicesLimit, 0))
+  const invoicesVisible = invoicesVisibilityLimit === -1
+    ? invoicesTotal
+    : Math.min(invoicesTotal, Math.max(invoicesVisibilityLimit, 0))
   return {
     products_visible: productsVisible,
     products_hidden: Math.max(productsTotal - productsVisible, 0),
@@ -116,17 +125,26 @@ function asNumber(value: unknown, fallback = 0): number {
 export function parsePlanVisibilitySummary(data: unknown): PlanVisibilitySummary | null {
   if (!data || typeof data !== 'object') return null
   const row = data as Record<string, unknown>
+  const subscription_type = String(row.subscription_type || 'free')
+  const invoices_total = asNumber(row.invoices_total)
+  const invoices_visibility_limit = row.invoices_visibility_limit === undefined
+    ? invoiceVisibilityLimitForPlan(subscription_type)
+    : asNumber(row.invoices_visibility_limit, -1)
+  const invoicesVisible = invoices_visibility_limit === -1
+    ? invoices_total
+    : asNumber(row.invoices_visible)
   return {
-    subscription_type: String(row.subscription_type || 'free'),
+    subscription_type,
     products_limit: asNumber(row.products_limit, 150),
     invoices_limit: asNumber(row.invoices_limit, 10),
+    invoices_visibility_limit,
     is_unlimited: Boolean(row.is_unlimited),
     products_total: asNumber(row.products_total),
     products_visible: asNumber(row.products_visible),
     products_hidden: asNumber(row.products_hidden),
-    invoices_total: asNumber(row.invoices_total),
-    invoices_visible: asNumber(row.invoices_visible),
-    invoices_hidden: asNumber(row.invoices_hidden),
+    invoices_total,
+    invoices_visible: invoicesVisible,
+    invoices_hidden: invoices_visibility_limit === -1 ? 0 : asNumber(row.invoices_hidden),
     invoices_this_month: asNumber(row.invoices_this_month),
   }
 }
@@ -203,9 +221,11 @@ async function computePlanVisibilitySummaryFallback(): Promise<PlanVisibilitySum
 
   const subscription = await fetchSubscriptionPlan()
   const lifetime = isLifetimePremiumAccount(subscription)
+  const planName = lifetime ? 'premium' : (subscription?.subscription_type || 'free')
   const planLimits = lifetime
     ? { products: -1, invoices: -1 }
-    : getLimitsForPlan(subscription?.subscription_type)
+    : getLimitsForPlan(planName)
+  const invoicesVisibilityLimit = lifetime ? -1 : invoiceVisibilityLimitForPlan(planName)
 
   const [{ count: productsTotal }, { count: invoicesTotal }, monthly] = await Promise.all([
     supabase.from('products').select('*', { count: 'exact', head: true }).eq('user_id', user.id),
@@ -223,14 +243,15 @@ async function computePlanVisibilitySummaryFallback(): Promise<PlanVisibilitySum
     products_total,
     invoices_total,
     planLimits.products,
-    planLimits.invoices,
+    invoicesVisibilityLimit,
   )
 
   return {
-    subscription_type: lifetime ? 'premium' : (subscription?.subscription_type || 'free'),
+    subscription_type: planName,
     products_limit: planLimits.products,
     invoices_limit: planLimits.invoices,
-    is_unlimited: planLimits.products === -1 && planLimits.invoices === -1,
+    invoices_visibility_limit: invoicesVisibilityLimit,
+    is_unlimited: planLimits.products === -1 && invoicesVisibilityLimit === -1,
     products_total,
     invoices_total,
     invoices_this_month: monthly.count ?? 0,
@@ -288,16 +309,20 @@ export async function filterProductsForCurrentPlan<T extends RecencyProduct>(pro
 export async function filterInvoicesForCurrentPlan<T extends RecencyInvoice>(invoices: T[]): Promise<T[]> {
   if (!invoices.length) return invoices
   const summary = await fetchPlanVisibilitySummary()
-  if (summary.is_unlimited || summary.invoices_limit === -1 || summary.invoices_hidden <= 0) {
+  if (
+    summary.is_unlimited
+    || summary.invoices_visibility_limit === -1
+    || summary.invoices_hidden <= 0
+  ) {
     return invoices
   }
   try {
-    const visibleIds = await loadVisibleInvoiceIds(summary.invoices_limit)
+    const visibleIds = await loadVisibleInvoiceIds(summary.invoices_visibility_limit)
     if (visibleIds) return invoices.filter((invoice) => visibleIds.has(invoice.id))
   } catch (error) {
     console.warn('[planVisibility] Could not load visible invoice ids:', error)
   }
-  return selectVisibleInvoices(invoices, summary.invoices_limit)
+  return selectVisibleInvoices(invoices, summary.invoices_visibility_limit)
 }
 
 export function planDisplayNameKey(plan: string): string {

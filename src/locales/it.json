@@ -1096,5 +1096,15 @@
   "exportPage": "Pagina",
   "exportPageOf": "di",
   "priceChangeIncreases": "Aumenti",
-  "priceChangeDecreases": "Diminuzioni"
+  "priceChangeDecreases": "Diminuzioni",
+  "planVisibility": {
+    "hiddenBoth": "{products} prodotti e {invoices} fatture sono nascosti con il piano {plan}. Passa a un piano superiore per sbloccarli.",
+    "hiddenProducts": "{products} prodotti sono nascosti con il piano {plan}. Passa a un piano superiore per sbloccarli.",
+    "hiddenInvoices": "{invoices} fatture sono nascoste con il piano {plan}. Passa a un piano superiore per sbloccarli.",
+    "upgradeCta": "Vedi i piani",
+    "planFree": "Gratuito",
+    "planBasic": "Basic",
+    "planPro": "Pro",
+    "planPremium": "Premium"
+  }
 }

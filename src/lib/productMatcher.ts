@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type { Product } from '@/types';
+import { filterProductsForCurrentPlan } from './planVisibility';
 
 /**
  * Product Matcher - Matches extracted products from invoices with existing products in database
@@ -142,7 +143,11 @@ async function matchProduct(
       if (codeError) {
         console.error('❌ [MATCHER] DB error during code match:', codeError.message);
       } else if (codeMatches && codeMatches.length > 0) {
-        const matched = codeMatches[0];
+        const visibleCodeMatches = await filterProductsForCurrentPlan(codeMatches);
+        if (!visibleCodeMatches.length) {
+          return { matched: false, confidence: 0, matchType: 'none' };
+        }
+        const matched = visibleCodeMatches[0];
         console.log(`✅ [MATCHER] CODE MATCH SUCCESS: "${codeNorm}" → product "${matched.name}" (id=${matched.id})`);
         console.log(`✅ [MATCHER]   DB price: ${matched.price}, OCR name: "${productName}"`);
         return {
@@ -175,8 +180,9 @@ async function matchProduct(
       }
 
       const { data: eanMatches, error: eanError } = await eanQuery.limit(1);
-      if (!eanError && eanMatches && eanMatches.length > 0) {
-        const matched = eanMatches[0];
+      const visibleEanMatches = await filterProductsForCurrentPlan(eanMatches || []);
+      if (!eanError && visibleEanMatches.length > 0) {
+        const matched = visibleEanMatches[0];
         console.log(`✅ [MATCHER] EAN MATCH SUCCESS: "${eanCode}" → "${matched.name}"`);
         return {
           matched: true,
@@ -200,7 +206,8 @@ async function matchProduct(
       query = query.eq('user_id', resolvedUserId);
     }
 
-    const { data: existingProducts, error } = await query;
+    const { data: existingProductsRaw, error } = await query;
+    const existingProducts = await filterProductsForCurrentPlan(existingProductsRaw || []);
 
     if (error) {
       console.error('❌ [MATCHER] Error fetching products for name match:', error);
@@ -279,11 +286,12 @@ export async function matchProductBySupplier(
   supplierId: string
 ): Promise<MatchResult> {
   try {
-    const { data: existingProducts, error } = await supabase
+    const { data: existingProductsRaw, error } = await supabase
       .from('products')
       .select('id,name,price,category,supplier_id,vat_rate,unit,code_description,previous_price,created_at,updated_at')
       .eq('user_id', userId)
       .eq('supplier_id', supplierId);
+    const existingProducts = await filterProductsForCurrentPlan(existingProductsRaw || []);
 
     if (error) {
       console.error('❌ Error matching by supplier:', error);

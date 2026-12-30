@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured, getCurrentUser } from './supabase';
 import type { Invoice, Product } from '@/types';
 import { getProductPriceChange } from './productPriceChange';
+import { filterInvoicesForCurrentPlan } from './planVisibility';
 
 /**
  * Interface for a price alert
@@ -148,17 +149,18 @@ export const calculatePriceAlerts = async (): Promise<number> => {
       return 0;
     }
 
-    if (!invoices || invoices.length < 2) {
+    const visibleInvoices = await filterInvoicesForCurrentPlan(invoices || []);
+    if (!visibleInvoices || visibleInvoices.length < 2) {
       console.log('📊 [PRICE ALERTS] Not enough invoices to compare');
       return 0;
     }
 
-    console.log(`📊 [PRICE ALERTS] Found ${invoices.length} invoices`);
+    console.log(`📊 [PRICE ALERTS] Found ${visibleInvoices.length} invoices`);
 
     // Group invoices by supplier
-    const invoicesBySupplier = new Map<string, typeof invoices>();
+    const invoicesBySupplier = new Map<string, typeof visibleInvoices>();
     
-    invoices.forEach(invoice => {
+    visibleInvoices.forEach(invoice => {
       const supplierName = invoice.supplier_name;
       if (!invoicesBySupplier.has(supplierName)) {
         invoicesBySupplier.set(supplierName, []);
@@ -263,14 +265,15 @@ export const getDetailedPriceAlerts = async (): Promise<PriceAlert[]> => {
       return [];
     }
 
-    if (!invoices || invoices.length < 2) {
+    const visibleInvoices = await filterInvoicesForCurrentPlan(invoices || []);
+    if (!visibleInvoices || visibleInvoices.length < 2) {
       return [];
     }
 
     // Group invoices by supplier
-    const invoicesBySupplier = new Map<string, typeof invoices>();
+    const invoicesBySupplier = new Map<string, typeof visibleInvoices>();
     
-    invoices.forEach(invoice => {
+    visibleInvoices.forEach(invoice => {
       const supplierName = invoice.supplier_name;
       if (!invoicesBySupplier.has(supplierName)) {
         invoicesBySupplier.set(supplierName, []);

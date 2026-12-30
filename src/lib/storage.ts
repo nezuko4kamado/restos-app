@@ -8,6 +8,12 @@ import { shouldExtendPeriodOnExpiry } from './storePeriod';
 import { t } from './i18n';
 import { DEFAULT_PRICE_CHANGE_THRESHOLD, pricesEqual } from './productPriceChange';
 import { dedupeCatalogProducts } from './invoiceProductMatching';
+import {
+  fetchPlanVisibilitySummary,
+  filterInvoicesForCurrentPlan,
+  filterProductsForCurrentPlan,
+  invalidatePlanVisibilityCache,
+} from './planVisibility';
 
 // Constants for draft operations
 const DRAFT_ID_SUFFIX = '-draft-current';
@@ -44,7 +50,7 @@ interface ProductWithExtendedFields extends Product {
 }
 
 // ✅ OPTIMIZED: Select only essential columns + price_difference + code_description + updated_at
-const PRODUCT_DB_COLUMNS = 'id,name,price,category,supplier_id,vat_rate,unit,discount_percent,discount_amount,unit_price,discounted_price,price_difference,code_description,previous_price,created_at,updated_at';
+const PRODUCT_DB_COLUMNS = 'id,name,price,category,supplier_id,vat_rate,unit,discount_percent,discount_amount,unit_price,discounted_price,price_difference,code_description,previous_price,created_at,updated_at,last_price_change';
 
 // Safe column list that works even if some columns don't exist yet in the DB
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -480,28 +486,30 @@ export const checkProductLimitDetailed = async (): Promise<LimitCheckResult> => 
       return { allowed: true, currentCount: 0, limit: -1, remaining: Infinity };
     }
 
-    // 2. Count actual products in the database (robust: fetch IDs)
-    let actualCount = 0;
-    const { count, error: countError } = await supabase
-      .from('products')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', user.id);
-
-    if (!countError && count !== null && count !== undefined) {
-      actualCount = count;
-    } else {
-      // Fallback: fetch IDs and count client-side
-      console.warn('⚠️ Product count head query failed, using fallback:', countError?.message);
-      const { data: rows, error: fallbackError } = await supabase
+    // Count ALL stored products, including rows hidden by the current plan.
+    const summary = await fetchPlanVisibilitySummary();
+    let actualCount = summary.products_total;
+    if (!summary.products_total && summary.products_visible === 0) {
+      const { count, error: countError } = await supabase
         .from('products')
-        .select('id')
+        .select('*', { count: 'exact', head: true })
         .eq('user_id', user.id);
 
-      if (!fallbackError && rows) {
-        actualCount = rows.length;
+      if (!countError && count !== null && count !== undefined) {
+        actualCount = count;
       } else {
-        console.error('❌ Could not count products:', fallbackError?.message);
-        return unlimited; // Allow if can't count
+        console.warn('⚠️ Product count head query failed, using fallback:', countError?.message);
+        const { data: rows, error: fallbackError } = await supabase
+          .from('products')
+          .select('id')
+          .eq('user_id', user.id);
+
+        if (!fallbackError && rows) {
+          actualCount = rows.length;
+        } else {
+          console.error('❌ Could not count products:', fallbackError?.message);
+          return unlimited;
+        }
       }
     }
 
@@ -563,59 +571,66 @@ export const checkInvoiceLimitDetailed = async (): Promise<LimitCheckResult> => 
       return { allowed: true, currentCount: 0, limit: -1, remaining: Infinity };
     }
 
-    // 2. Count actual invoices
+    // Count ALL stored invoices, including rows hidden by the current plan.
+    const summary = await fetchPlanVisibilitySummary();
     let actualCount = 0;
 
     if (subscriptionType === 'free') {
-      // Free tier: count ALL invoices (total)
-      const { count, error: countError } = await supabase
-        .from(INVOICES_TABLE)
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id);
+      actualCount = summary.invoices_total;
+    } else {
+      actualCount = summary.invoices_this_month;
+    }
 
-      if (!countError && count !== null && count !== undefined) {
-        actualCount = count;
-      } else {
-        const { data: rows, error: fallbackError } = await supabase
+    if (actualCount === 0) {
+      if (subscriptionType === 'free') {
+        const { count, error: countError } = await supabase
           .from(INVOICES_TABLE)
-          .select('id')
+          .select('*', { count: 'exact', head: true })
           .eq('user_id', user.id);
 
-        if (!fallbackError && rows) {
-          actualCount = rows.length;
+        if (!countError && count !== null && count !== undefined) {
+          actualCount = count;
         } else {
-          console.error('❌ Could not count invoices:', fallbackError?.message);
-          return unlimited;
+          const { data: rows, error: fallbackError } = await supabase
+            .from(INVOICES_TABLE)
+            .select('id')
+            .eq('user_id', user.id);
+
+          if (!fallbackError && rows) {
+            actualCount = rows.length;
+          } else {
+            console.error('❌ Could not count invoices:', fallbackError?.message);
+            return unlimited;
+          }
         }
-      }
-    } else {
-      // Paid plans: count invoices this month only
-      const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
-
-      const { count, error: countError } = await supabase
-        .from(INVOICES_TABLE)
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .gte('created_at', startOfMonth)
-        .lte('created_at', endOfMonth);
-
-      if (!countError && count !== null && count !== undefined) {
-        actualCount = count;
       } else {
-        const { data: rows, error: fallbackError } = await supabase
+        const now = new Date();
+        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
+
+        const { count, error: countError } = await supabase
           .from(INVOICES_TABLE)
-          .select('id')
+          .select('*', { count: 'exact', head: true })
           .eq('user_id', user.id)
           .gte('created_at', startOfMonth)
           .lte('created_at', endOfMonth);
 
-        if (!fallbackError && rows) {
-          actualCount = rows.length;
+        if (!countError && count !== null && count !== undefined) {
+          actualCount = count;
         } else {
-          console.error('❌ Could not count invoices:', fallbackError?.message);
-          return unlimited;
+          const { data: rows, error: fallbackError } = await supabase
+            .from(INVOICES_TABLE)
+            .select('id')
+            .eq('user_id', user.id)
+            .gte('created_at', startOfMonth)
+            .lte('created_at', endOfMonth);
+
+          if (!fallbackError && rows) {
+            actualCount = rows.length;
+          } else {
+            console.error('❌ Could not count invoices:', fallbackError?.message);
+            return unlimited;
+          }
         }
       }
     }
@@ -863,6 +878,7 @@ export const batchAddProducts = async (products: Omit<Product, 'id'>[]): Promise
       .insert(dbProducts)
       .select(PRODUCT_DB_COLUMNS_SAFE);
 
+    invalidatePlanVisibilityCache();
     const perfEnd = performance.now();
     console.log(`⏱️ [DB] batchAddProducts: ${(perfEnd - perfStart).toFixed(0)}ms for ${productsToInsert.length} products`);
 
@@ -910,7 +926,11 @@ export const getProductById = async (productId: string): Promise<Product | null>
       return null;
     }
 
-    return data ? {
+    if (!data) return null;
+    const visible = await filterProductsForCurrentPlan([data]);
+    if (!visible.length) return null;
+
+    return {
       ...data,
       vatRate: data.vat_rate,
       unit_price: data.unit_price,
@@ -920,7 +940,7 @@ export const getProductById = async (productId: string): Promise<Product | null>
       price_difference: data.price_difference || 0,
       code_description: data.code_description || '',
       updated_at: data.updated_at || data.created_at || new Date().toISOString(),
-    } : null;
+    };
 
   } catch (error) {
     console.error('❌ Exception fetching product:', error);
@@ -1188,6 +1208,8 @@ export const getProductByCode = async (codeDescription: string, supplierId?: str
       return null;
     }
     if (!data) return null;
+    const visible = await filterProductsForCurrentPlan([data]);
+    if (!visible.length) return null;
     return {
       id: data.id,
       name: data.name,
@@ -1230,7 +1252,7 @@ export const getProductsBySupplier = async (supplierId?: string): Promise<Produc
       console.error('❌ getProductsBySupplier DB error:', error.message);
       return [];
     }
-    return (data || []).map(p => ({
+    const mapped = (data || []).map(p => ({
       id: p.id,
       name: p.name,
       price: p.price,
@@ -1248,6 +1270,7 @@ export const getProductsBySupplier = async (supplierId?: string): Promise<Produc
       created_at: p.created_at,
       updated_at: p.updated_at,
     } as Product));
+    return filterProductsForCurrentPlan(mapped);
   } catch (e) {
     console.error('❌ getProductsBySupplier error:', e);
     return [];
@@ -1275,6 +1298,8 @@ export const getProductByName = async (name: string, supplierId?: string): Promi
       return null;
     }
     if (!data) return null;
+    const visible = await filterProductsForCurrentPlan([data]);
+    if (!visible.length) return null;
     return {
       id: data.id,
       name: data.name,
@@ -1311,11 +1336,22 @@ export const getProducts = async (): Promise<Product[]> => {
 
     console.log('🔍 [DATABASE] getProducts called - fetching from Supabase...');
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('products')
       .select(PRODUCT_DB_COLUMNS)
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
+
+    if (error) {
+      console.warn('⚠️ getProducts full column select failed, retrying with safe columns:', error.message);
+      const fallback = await supabase
+        .from('products')
+        .select(PRODUCT_DB_COLUMNS_SAFE)
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+      data = fallback.data as typeof data;
+      error = fallback.error;
+    }
 
     const perfEnd = performance.now();
     console.log(`⏱️ [DB] getProducts: ${(perfEnd - perfStart).toFixed(0)}ms for ${data?.length || 0} products`);
@@ -1357,8 +1393,9 @@ export const getProducts = async (): Promise<Product[]> => {
       console.log(`🔥 [DEDUP] Removed ${productsWithUpdatedAt.length - dedupedProducts.length} duplicate products`);
     }
 
-    console.log(`🔍 [DATABASE] Returning ${dedupedProducts.length} products with updated_at fixed`);
-    return dedupedProducts;
+    const visibleProducts = await filterProductsForCurrentPlan(dedupedProducts);
+    console.log(`🔍 [DATABASE] Returning ${visibleProducts.length} visible products with updated_at fixed`);
+    return visibleProducts;
 
   } catch (error) {
     console.error('❌ Exception fetching products:', error);
@@ -2422,6 +2459,7 @@ export const addInvoice = async (invoice: Omit<Invoice, 'id'>): Promise<Invoice 
       return null;
     }
 
+    invalidatePlanVisibilityCache();
     // ✅ Increment invoice count after successful save
     await incrementInvoiceCount();
 
@@ -2498,7 +2536,7 @@ export const getInvoices = async (): Promise<Invoice[]> => {
       };
     });
 
-    return invoices;
+    return filterInvoicesForCurrentPlan(invoices);
 
   } catch (error) {
     console.error('❌ Exception fetching invoices:', error);

@@ -94,8 +94,11 @@ export const getProducts = async (): Promise<Product[]> => {
       return [];
     }
 
+    const { filterProductsForCurrentPlan } = await import('./planVisibility');
+    const visibleData = await filterProductsForCurrentPlan(data || []);
+
     // 🔥 FIX: Ensure all products have updated_at field
-    const productsWithUpdatedAt = (data || []).map(product => ({
+    const productsWithUpdatedAt = visibleData.map(product => ({
       ...product,
       // If updated_at is missing, use created_at or current timestamp
       updated_at: product.updated_at || product.created_at || new Date().toISOString()

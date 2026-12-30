@@ -1463,5 +1463,15 @@
   "exportPage": "Puslapis",
   "exportPageOf": "iš",
   "priceChangeIncreases": "Padidėjimai",
-  "priceChangeDecreases": "Sumažėjimai"
+  "priceChangeDecreases": "Sumažėjimai",
+  "planVisibility": {
+    "hiddenBoth": "{products} produktai ir {invoices} sąskaitos yra paslėpti naudojant planą {plan}. Pereikite prie aukštesnio plano, kad juos atrakintumėte.",
+    "hiddenProducts": "{products} produktai yra paslėpti naudojant planą {plan}. Pereikite prie aukštesnio plano, kad juos atrakintumėte.",
+    "hiddenInvoices": "{invoices} sąskaitos yra paslėptos naudojant planą {plan}. Pereikite prie aukštesnio plano, kad jas atrakintumėte.",
+    "upgradeCta": "Žiūrėti planus",
+    "planFree": "Nemokamas",
+    "planBasic": "Basic",
+    "planPro": "Pro",
+    "planPremium": "Premium"
+  }
 }

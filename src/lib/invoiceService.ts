@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { filterInvoicesForCurrentPlan } from './planVisibility';
 import * as XLSX from 'xlsx';
 import {
   buildInvoiceCsv,
@@ -130,8 +131,9 @@ export class InvoiceService {
         throw error;
       }
 
-      console.log('✅ InvoiceService.getInvoices() - Found', data?.length || 0, 'invoices');
-      return data || [];
+      const visible = await filterInvoicesForCurrentPlan(data || []);
+      console.log('✅ InvoiceService.getInvoices() - Found', visible.length, 'invoices');
+      return visible;
     } catch (error) {
       console.error('❌ Error in getInvoices:', error);
       return [];
@@ -141,7 +143,7 @@ export class InvoiceService {
   static async getInvoiceStats(): Promise<InvoiceStats> {
     try {
       console.log('📊 InvoiceService.getInvoiceStats() - Querying table:', INVOICES_TABLE);
-      const { data: invoices, error } = await supabase
+      const { data: invoicesRaw, error } = await supabase
         .from(INVOICES_TABLE)
         .select('*');
 
@@ -149,6 +151,8 @@ export class InvoiceService {
         console.error('❌ Error fetching invoice stats from', INVOICES_TABLE, ':', error);
         throw error;
       }
+
+      const invoices = await filterInvoicesForCurrentPlan(invoicesRaw || []);
 
       const stats: InvoiceStats = {
         total_invoices: invoices?.length || 0,

@@ -38,6 +38,8 @@ import { getPriceChangeThreshold } from '@/lib/productPriceChange';
 import type { PriceAlert } from '@/lib/priceAlertService';
 // Import supabase for direct database operations
 import { supabase } from '@/lib/supabase';
+import { PlanVisibilityBanner } from '@/components/PlanVisibilityBanner';
+import { fetchPlanVisibilitySummary, invalidatePlanVisibilityCache, type PlanVisibilitySummary } from '@/lib/planVisibility';
 // Import demo data
 import { demoProducts, demoSuppliers, demoOrders, demoInvoices, demoSettings, demoPriceAlerts } from '@/lib/demoData';
 
@@ -95,6 +97,7 @@ export default function Index() {
   const [invoicesRefreshKey, setInvoicesRefreshKey] = useState(0);
   const [scanStartOpen, setScanStartOpen] = useState(false);
   const [samplePreviewOpen, setSamplePreviewOpen] = useState(false);
+  const [planVisibility, setPlanVisibility] = useState<PlanVisibilitySummary | null>(null);
   
   // CRITICAL FIX: Add flag to prevent auto-save during initial load
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -235,12 +238,14 @@ export default function Index() {
     if (isDemoMode) return;
     try {
       console.log('🔄 Index.tsx: Loading all data from Supabase...');
-      const [loadedProducts, loadedSuppliers, loadedOrders, loadedInvoices, loadedSettings] = await Promise.all([
+      invalidatePlanVisibilityCache();
+      const [loadedProducts, loadedSuppliers, loadedOrders, loadedInvoices, loadedSettings, loadedVisibility] = await Promise.all([
         getProducts(),
         getSuppliers(),
         getOrders(),
         getInvoices(),
-        getSettings()
+        getSettings(),
+        fetchPlanVisibilitySummary()
       ]);
       
       console.log('🏠 Index.tsx: Loaded settings from Supabase:', loadedSettings);
@@ -262,6 +267,7 @@ export default function Index() {
       setOrders(loadedOrders);
       setInvoices(loadedInvoices);
       setSettings(loadedSettings);
+      setPlanVisibility(loadedVisibility);
       setDataLoaded(true);
       
       // ✅ NEW: Calculate ALL price alerts (invoices + product history) after loading
@@ -738,14 +744,17 @@ export default function Index() {
   const handleScanComplete = async () => {
     if (isDemoMode) return;
     try {
-      const [loadedProducts, loadedSuppliers, loadedInvoices] = await Promise.all([
+      invalidatePlanVisibilityCache();
+      const [loadedProducts, loadedSuppliers, loadedInvoices, loadedVisibility] = await Promise.all([
         getProducts(),
         getSuppliers(),
         getInvoices(),
+        fetchPlanVisibilitySummary(),
       ]);
       setProducts(loadedProducts);
       setSuppliers(loadedSuppliers);
       setInvoices(loadedInvoices);
+      setPlanVisibility(loadedVisibility);
       setInvoicesRefreshKey(prev => prev + 1);
       await calculateAllPriceAlertsRef.current(loadedProducts, loadedSuppliers);
     } catch (error) {
@@ -1239,6 +1248,13 @@ export default function Index() {
 
         {/* Content Area */}
         <div>
+          {(activeTab === 'products' || activeTab === 'suppliers' || activeTab === 'invoices') && (
+            <PlanVisibilityBanner
+              summary={planVisibility}
+              onOpenPlans={() => setActiveTab('subscriptions')}
+            />
+          )}
+
           {activeTab === 'dashboard' && (
             <Dashboard
               products={products}

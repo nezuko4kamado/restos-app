@@ -15,6 +15,7 @@ import {
   type PlanChangeDecision,
 } from '@/lib/planChangeGuard'
 import { shouldExtendPeriodOnExpiry } from '@/lib/storePeriod'
+import { fetchPlanVisibilitySummary } from '@/lib/planVisibility'
 import {
   APP_STORE_URL,
   GOOGLE_PLAY_URL,
@@ -270,76 +271,11 @@ export function SubscriptionManager() {
     let actualScans = subData.scans_used || 0
 
     try {
-      // ── Count products ──
-      const { count: productsCount, error: prodErr } = await supabase
-        .from('products')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-
-      if (!prodErr && productsCount !== null && productsCount !== undefined) {
-        actualProducts = productsCount
-        console.log('[SubscriptionManager] Products count (head):', productsCount)
-      } else {
-        console.warn('[SubscriptionManager] Products head count failed, using fallback. Error:', prodErr?.message)
-        const { data: productRows, error: prodFallbackErr } = await supabase
-          .from('products')
-          .select('id')
-          .eq('user_id', userId)
-
-        if (!prodFallbackErr && productRows) {
-          actualProducts = productRows.length
-          console.log('[SubscriptionManager] Products count (fallback):', productRows.length)
-        }
-      }
-
-      // ── Count invoices ──
-      const now = new Date()
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString()
-
-      if (subData.subscription_type === 'free') {
-        // Free tier: count ALL invoices (total, not monthly)
-        const { count: totalInvCount, error: totalInvErr } = await supabase
-          .from(INVOICES_TABLE)
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', userId)
-
-        if (!totalInvErr && totalInvCount !== null && totalInvCount !== undefined) {
-          actualInvoices = totalInvCount
-        } else {
-          const { data: invRows, error: invFallbackErr } = await supabase
-            .from(INVOICES_TABLE)
-            .select('id')
-            .eq('user_id', userId)
-
-          if (!invFallbackErr && invRows) {
-            actualInvoices = invRows.length
-          }
-        }
-      } else {
-        // Paid plans: count invoices this month only
-        const { count: monthlyInvCount, error: monthlyInvErr } = await supabase
-          .from(INVOICES_TABLE)
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', userId)
-          .gte('created_at', startOfMonth)
-          .lte('created_at', endOfMonth)
-
-        if (!monthlyInvErr && monthlyInvCount !== null && monthlyInvCount !== undefined) {
-          actualInvoices = monthlyInvCount
-        } else {
-          const { data: invRows, error: invFallbackErr } = await supabase
-            .from(INVOICES_TABLE)
-            .select('id')
-            .eq('user_id', userId)
-            .gte('created_at', startOfMonth)
-            .lte('created_at', endOfMonth)
-
-          if (!invFallbackErr && invRows) {
-            actualInvoices = invRows.length
-          }
-        }
-      }
+      const visibility = await fetchPlanVisibilitySummary()
+      actualProducts = visibility.products_total
+      actualInvoices = subData.subscription_type === 'free'
+        ? visibility.invoices_total
+        : visibility.invoices_this_month
 
       // ── Scans: re-read from DB ──
       const { data: freshSub, error: freshSubErr } = await supabase

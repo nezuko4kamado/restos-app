@@ -1093,5 +1093,11 @@
   "exportPage": "Seite",
   "exportPageOf": "von",
   "priceChangeIncreases": "Erhöhungen",
-  "priceChangeDecreases": "Senkungen"
+  "priceChangeDecreases": "Senkungen",
+  "planVisibility": {
+    "hiddenBoth": "{products} Produkte und {invoices} Rechnungen sind im Tarif {plan} ausgeblendet. Wechseln Sie zu einem höheren Tarif, um sie freizuschalten.",
+    "hiddenProducts": "{products} Produkte sind im Tarif {plan} ausgeblendet. Wechseln Sie zu einem höheren Tarif, um sie freizuschalten.",
+    "hiddenInvoices": "{invoices} Rechnungen sind im Tarif {plan} ausgeblendet. Wechseln Sie zu einem höheren Tarif, um sie freizuschalten.",
+    "upgradeCta": "Tarife ansehen"
+  }
 }

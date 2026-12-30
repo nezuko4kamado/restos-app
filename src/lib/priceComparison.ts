@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type { Product, Supplier } from '@/types';
+import { filterProductsForCurrentPlan } from './planVisibility';
 
 export interface PriceComparisonResult {
   product_id: string;
@@ -254,14 +255,15 @@ export class PriceComparisonService {
         .ilike('name', `%${productName}%`);
 
       if (productsError) throw productsError;
-      if (!products || products.length === 0) return null;
+      const visibleProducts = await filterProductsForCurrentPlan((products || []) as Product[]);
+      if (!visibleProducts.length) return null;
 
       const { data: suppliers } = await supabase
         .from('suppliers')
         .select('id, name, is_whitelisted')
         .eq('user_id', user.id);
 
-      const comparisons = buildPriceComparisons(products as Product[], (suppliers || []) as CatalogSupplier[], 0, 1);
+      const comparisons = buildPriceComparisons(visibleProducts, (suppliers || []) as CatalogSupplier[], 0, 1);
       return comparisons[0] || null;
     } catch (error) {
       console.error('❌ Error comparing product prices:', error);
@@ -337,7 +339,7 @@ export class PriceComparisonService {
     if (error) throw error;
 
     return {
-      products: (products || []) as Product[],
+      products: await filterProductsForCurrentPlan((products || []) as Product[]),
       suppliers: (suppliers || []) as CatalogSupplier[],
     };
   }

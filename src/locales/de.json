@@ -1098,6 +1098,10 @@
     "hiddenBoth": "{products} Produkte und {invoices} Rechnungen sind im Tarif {plan} ausgeblendet. Wechseln Sie zu einem höheren Tarif, um sie freizuschalten.",
     "hiddenProducts": "{products} Produkte sind im Tarif {plan} ausgeblendet. Wechseln Sie zu einem höheren Tarif, um sie freizuschalten.",
     "hiddenInvoices": "{invoices} Rechnungen sind im Tarif {plan} ausgeblendet. Wechseln Sie zu einem höheren Tarif, um sie freizuschalten.",
-    "upgradeCta": "Tarife ansehen"
+    "upgradeCta": "Tarife ansehen",
+    "planFree": "Kostenlos",
+    "planBasic": "Basic",
+    "planPro": "Pro",
+    "planPremium": "Premium"
   }
 }

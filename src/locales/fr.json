@@ -1096,6 +1096,10 @@
     "hiddenBoth": "{products} produits et {invoices} factures sont masqués avec le plan {plan}. Passez à un plan supérieur pour les débloquer.",
     "hiddenProducts": "{products} produits sont masqués avec le plan {plan}. Passez à un plan supérieur pour les débloquer.",
     "hiddenInvoices": "{invoices} factures sont masquées avec le plan {plan}. Passez à un plan supérieur pour les débloquer.",
-    "upgradeCta": "Voir les plans"
+    "upgradeCta": "Voir les plans",
+    "planFree": "Gratuit",
+    "planBasic": "Basic",
+    "planPro": "Pro",
+    "planPremium": "Premium"
   }
 }

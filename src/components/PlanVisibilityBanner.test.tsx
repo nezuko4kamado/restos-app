@@ -30,7 +30,7 @@ describe('PlanVisibilityBanner', () => {
     )
 
     expect(screen.getByTestId('plan-visibility-banner')).toHaveTextContent(
-      '120 prodotti e 5 fatture sono nascosti con il piano Piano Basic. Passa a un piano superiore per sbloccarli.',
+      '120 prodotti e 5 fatture sono nascosti con il piano Basic. Passa a un piano superiore per sbloccarli.',
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'Vedi i piani' }))

@@ -20,6 +20,10 @@ const REQUIRED_KEYS = [
   'hiddenProducts',
   'hiddenInvoices',
   'upgradeCta',
+  'planFree',
+  'planBasic',
+  'planPro',
+  'planPremium',
 ] as const
 
 describe('plan visibility copy', () => {

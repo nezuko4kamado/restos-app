@@ -303,13 +303,13 @@ export async function filterInvoicesForCurrentPlan<T extends RecencyInvoice>(inv
 export function planDisplayNameKey(plan: string): string {
   switch ((plan || 'free').toLowerCase()) {
     case 'basic':
-      return 'subscriptions.planBasic'
+      return 'planVisibility.planBasic'
     case 'pro':
-      return 'subscriptions.planPro'
+      return 'planVisibility.planPro'
     case 'premium':
     case 'paid':
-      return 'subscriptions.planPremium'
+      return 'planVisibility.planPremium'
     default:
-      return 'subscriptions.planFree'
+      return 'planVisibility.planFree'
   }
 }

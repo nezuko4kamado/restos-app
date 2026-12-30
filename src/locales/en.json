@@ -1103,6 +1103,10 @@
     "hiddenBoth": "{products} products and {invoices} invoices are hidden on the {plan} plan. Upgrade to unlock them.",
     "hiddenProducts": "{products} products are hidden on the {plan} plan. Upgrade to unlock them.",
     "hiddenInvoices": "{invoices} invoices are hidden on the {plan} plan. Upgrade to unlock them.",
-    "upgradeCta": "See plans"
+    "upgradeCta": "See plans",
+    "planFree": "Free",
+    "planBasic": "Basic",
+    "planPro": "Pro",
+    "planPremium": "Premium"
   }
 }

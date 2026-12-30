@@ -237,6 +237,122 @@ export function calculateSavingsFromRecommendations(recommendations: SupplierRec
   };
 }
 
+export interface SavedProductPair {
+  product_id_1: string;
+  product_id_2: string;
+}
+
+export interface ComparisonCardSummary {
+  compared_products: number;
+  total_savings: number;
+  number_of_products: number;
+}
+
+function productTimestamp(product: Product): number {
+  return new Date(product.updated_at || product.created_at || 0).getTime();
+}
+
+function normalizedProductName(name: string | undefined): string {
+  return (name || '').toLowerCase().trim();
+}
+
+export function latestCatalogProduct(productId: string, products: Product[]): Product | undefined {
+  const match = products.find((product) => product.id === productId);
+  if (!match) return undefined;
+
+  const matchName = normalizedProductName(match.name);
+  const candidates = products.filter((product) => {
+    if (product.id === productId) return true;
+    return (
+      Boolean(match.supplier_id) &&
+      product.supplier_id === match.supplier_id &&
+      normalizedProductName(product.name) === matchName
+    );
+  });
+
+  return candidates.reduce((latest, product) =>
+    productTimestamp(product) >= productTimestamp(latest) ? product : latest
+  );
+}
+
+function pairKey(productId1: string, productId2: string): string {
+  return [productId1, productId2].sort().join(':');
+}
+
+export function savedPairPriceDifference(product1: Product, product2: Product): {
+  best_price: number;
+  worst_price: number;
+  difference: number;
+  difference_percent: number;
+} {
+  const price1 = toNumber(product1.price);
+  const price2 = toNumber(product2.price);
+  const bestPrice = Math.min(price1, price2);
+  const worstPrice = Math.max(price1, price2);
+  const difference = worstPrice - bestPrice;
+  return {
+    best_price: bestPrice,
+    worst_price: worstPrice,
+    difference,
+    difference_percent: priceDifferencePercent(bestPrice, worstPrice),
+  };
+}
+
+export function buildComparisonCardSummary(
+  products: Product[],
+  suppliers: CatalogSupplier[],
+  savedPairs: SavedProductPair[],
+  minDifferencePercent: number = 5,
+  unknownSupplierName: string = UNKNOWN_SUPPLIER
+): ComparisonCardSummary {
+  const exactComparisons = buildPriceComparisons(
+    products,
+    suppliers,
+    minDifferencePercent,
+    Number.MAX_SAFE_INTEGER,
+    unknownSupplierName
+  );
+  const exactRecommendations = buildSupplierRecommendations(
+    buildPriceComparisons(products, suppliers, minDifferencePercent, 100, unknownSupplierName),
+    minDifferencePercent,
+    100
+  );
+  const exactSavings = calculateSavingsFromRecommendations(exactRecommendations);
+  const exactNames = new Set(exactComparisons.map((comparison) => normalizedProductName(comparison.product_name)));
+
+  let extraCompared = 0;
+  let extraSavings = 0;
+  const seenPairs = new Set<string>();
+
+  savedPairs.forEach((pair) => {
+    const product1 = latestCatalogProduct(pair.product_id_1, products);
+    const product2 = latestCatalogProduct(pair.product_id_2, products);
+    if (!product1 || !product2) return;
+
+    const key = pairKey(product1.id, product2.id);
+    if (seenPairs.has(key)) return;
+    seenPairs.add(key);
+
+    const name1 = normalizedProductName(product1.name);
+    const name2 = normalizedProductName(product2.name);
+    if (name1 && name1 === name2 && exactNames.has(name1)) {
+      return;
+    }
+
+    const { difference, difference_percent } = savedPairPriceDifference(product1, product2);
+    if (difference_percent >= minDifferencePercent) {
+      extraCompared += 1;
+      extraSavings += difference;
+    }
+  });
+
+  return {
+    compared_products: exactComparisons.length + extraCompared,
+    total_savings: exactSavings.total_savings + extraSavings,
+    number_of_products: exactSavings.number_of_products + extraCompared,
+  };
+}
+
 export function priceDifferencePercent(bestPrice: number, worstPrice: number): number {
   if (bestPrice <= 0) return 0;
   return ((worstPrice - bestPrice) / bestPrice) * 100;
@@ -276,7 +392,7 @@ export class PriceComparisonService {
     limit: number = 20
   ): Promise<PriceComparisonResult[]> {
     try {
-      const { products, suppliers } = await this.loadCatalog();
+      const { products, suppliers } = await this.loadVisibleCatalog();
       return buildPriceComparisons(products, suppliers, minDifferencePercent, limit);
     } catch (error) {
       console.error('❌ Error getting price differences:', error);
@@ -299,7 +415,7 @@ export class PriceComparisonService {
 
   static async getSupplierComparison(): Promise<SupplierComparisonSummary[]> {
     try {
-      const { products, suppliers } = await this.loadCatalog();
+      const { products, suppliers } = await this.loadVisibleCatalog();
       return buildSupplierComparison(products, suppliers);
     } catch (error) {
       console.error('❌ Error getting supplier comparison:', error);
@@ -325,7 +441,7 @@ export class PriceComparisonService {
     }
   }
 
-  private static async loadCatalog(): Promise<{ products: Product[]; suppliers: CatalogSupplier[] }> {
+  static async loadVisibleCatalog(): Promise<{ products: Product[]; suppliers: CatalogSupplier[] }> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       return { products: [], suppliers: [] };

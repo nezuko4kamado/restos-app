@@ -261,6 +261,7 @@ export async function extractDataFromImage(
           code_description: p.code_description?.trim() || p.sku?.trim() || '',
           quantity: p.quantity || 0,
           quantity_unit: p.unit || 'U',
+          unit: p.unit || '',
           // ✅ CRITICAL: Use Klippa's values DIRECTLY, no fallbacks that could cause calculations
           unit_price: p.unit_price || 0,
           discounted_price: p.discounted_price || 0,

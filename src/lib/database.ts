@@ -34,7 +34,7 @@ export const addProduct = async (product: Omit<Product, 'id'>): Promise<Product 
       category: product.category || 'general',
       original_price: product.original_price,
       discount: product.discount,
-      unit: product.unit || 'kg',
+      unit: product.unit || 'pz',
       supplier_id: product.supplier_id,
       vat_rate: product.vat_rate || product.vatRate, // Use snake_case for DB
       notes: product.notes,
@@ -136,7 +136,7 @@ export const saveProducts = async (products: Product[]): Promise<boolean> => {
         category: product.category || 'general',
         original_price: product.original_price,
         discount: product.discount,
-        unit: product.unit || 'kg',
+        unit: product.unit || 'pz',
         supplier_id: product.supplier_id,
         vat_rate: product.vat_rate || product.vatRate,
         notes: product.notes,

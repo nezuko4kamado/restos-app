@@ -32,6 +32,7 @@ import {
 } from '@/lib/invoiceProductMatching';
 import { getRemainingScans } from '@/lib/postScanUpgradeCta';
 import { shouldConsumeScan } from '@/lib/scanQuota';
+import { normalizeProductUnit } from '@/lib/productUnit';
 
 interface ExtractedProduct {
   name: string;
@@ -44,6 +45,8 @@ interface ExtractedProduct {
   quantity?: number;
   code_description?: string;
   price?: number;
+  unit?: string;
+  quantity_unit?: string;
 }
 
 // ✅ Helper: Get price history from product, supporting both camelCase and snake_case
@@ -629,7 +632,7 @@ export const InvoiceScanFlow = forwardRef<InvoiceScanFlowHandle, InvoiceScanFlow
             ...(extracted.discount_amount && extracted.discount_amount > 0 ? { discount_amount: extracted.discount_amount } : {}),
             ...(extracted.discount_percent && extracted.discount_percent > 0 ? { discount_percent: extracted.discount_percent } : {}),
             category: productCategory,  // ✅ FIX: Use empty string, not 'general'
-            unit: 'kg',
+            unit: normalizeProductUnit(extracted.unit || extracted.quantity_unit),
             supplier_id: supplierId,
             vat_rate: productVATRate,
             vatRate: productVATRate,

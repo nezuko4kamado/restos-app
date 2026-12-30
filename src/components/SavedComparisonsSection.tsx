@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { useLanguage, type Language } from '@/lib/i18n';
 import { formatPrice } from '@/lib/currency';
 import { useAuth } from '@/contexts/AuthContext';
-import { demoProductComparisons } from '@/lib/demoData';
+import { readDemoComparisons, writeDemoComparisons } from '@/lib/demoData';
 
 interface ComparisonWithDetails extends ProductComparison {
   product1?: Product;
@@ -24,6 +24,7 @@ interface SavedComparisonsSectionProps {
   products?: Product[];
   suppliers?: Supplier[];
   currency?: string;
+  onComparisonsChanged?: () => void;
 }
 
 const DATE_LOCALES: Record<Language, string> = {
@@ -35,29 +36,11 @@ const DATE_LOCALES: Record<Language, string> = {
   lt: 'lt-LT',
 };
 
-const DEMO_COMPARISONS_KEY = 'restos_demo_comparisons';
-
-function readDemoComparisons(): ProductComparison[] {
-  try {
-    const stored = localStorage.getItem(DEMO_COMPARISONS_KEY);
-    if (stored) {
-      return JSON.parse(stored) as ProductComparison[];
-    }
-  } catch (error) {
-    console.error('Error reading demo comparisons:', error);
-  }
-  localStorage.setItem(DEMO_COMPARISONS_KEY, JSON.stringify(demoProductComparisons));
-  return demoProductComparisons;
-}
-
-function writeDemoComparisons(comparisons: ProductComparison[]) {
-  localStorage.setItem(DEMO_COMPARISONS_KEY, JSON.stringify(comparisons));
-}
-
 export function SavedComparisonsSection({
   products: catalogProducts,
   suppliers: catalogSuppliers,
   currency = 'EUR',
+  onComparisonsChanged,
 }: SavedComparisonsSectionProps) {
   const { t, language } = useLanguage();
   const { isDemoMode } = useAuth();
@@ -141,6 +124,8 @@ export function SavedComparisonsSection({
         writeDemoComparisons(next);
         setComparisons((prev) => prev.filter((c) => c.id !== comparisonId));
         toast.success(t('savedComparison.deleted'));
+        onComparisonsChanged?.();
+        window.dispatchEvent(new Event('productComparisonsChanged'));
         return;
       }
 
@@ -148,6 +133,8 @@ export function SavedComparisonsSection({
 
       if (success) {
         setComparisons((prev) => prev.filter((c) => c.id !== comparisonId));
+        onComparisonsChanged?.();
+        window.dispatchEvent(new Event('productComparisonsChanged'));
       } else {
         toast.error(t('savedComparison.deleteError'));
       }

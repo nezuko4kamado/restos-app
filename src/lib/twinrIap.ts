@@ -9,6 +9,9 @@ export const TWINR_PRODUCT_IDS = { basic: 'TWIAP233', pro: 'TWIAP18', premium: '
 export const APP_STORE_URL = 'https://apps.apple.com/app/restos/id6756174815'
 export const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.restora1.app'
 
+/** Buttons must never stay stuck if a native bridge call hangs. */
+export const TWINR_PURCHASE_START_TIMEOUT_MS = 8000
+
 type TwinrPurchaseFn = (productId: string) => unknown
 type TwinrIdentifyFn = (info: { user_id: string; email?: string }) => unknown
 
@@ -25,6 +28,12 @@ type TwinrWindow = Window & {
 // Twinr injects these as top-level `const` bindings, which are NOT attached to `window`.
 declare const twinr_iap_purchase: TwinrPurchaseFn | undefined
 declare const twinr_identify: TwinrIdentifyFn | undefined
+
+export type TwinrPurchaseStartResult = {
+  ok: boolean
+  method?: 'twinr_iap_purchase' | 'inapppurchase_url'
+  error?: string
+}
 
 function getFlutterBridge(): FlutterInAppWebView | undefined {
   if (typeof window === 'undefined') return undefined
@@ -91,6 +100,9 @@ function hasTwinrUserAgent(): boolean {
  * Build 26 exposes `window.flutter_inappwebview.callHandler` even when
  * `window.twinr_iap_purchase` is missing (injected as a top-level const)
  * and the custom Twinr User-Agent is off.
+ *
+ * Detection may use the Flutter bridge. Purchase start must not: Twinr only
+ * documents `twinr_iap_purchase` and `inapppurchase://twinr.dev?product_id=`.
  */
 export function isTwinrApp(): boolean {
   if (typeof window === 'undefined') return false
@@ -100,41 +112,48 @@ export function isTwinrApp(): boolean {
   return hasTwinrUserAgent()
 }
 
-async function invokeNativeHandler(productId: string): Promise<boolean> {
-  const bridge = getFlutterBridge()
-  if (!bridge?.callHandler) return false
-  try {
-    await Promise.resolve(bridge.callHandler('iapPurchase', productId))
-    return true
-  } catch (err) {
-    console.warn('[Twinr IAP] flutter_inappwebview.callHandler(iapPurchase) failed:', err)
-    return false
-  }
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return !!value && typeof (value as PromiseLike<unknown>).then === 'function'
 }
 
-async function invokePurchaseFn(fn: TwinrPurchaseFn | undefined, productId: string): Promise<boolean> {
-  if (!fn) return false
-  try {
-    await Promise.resolve(fn(productId))
-    return true
-  } catch (err) {
-    console.warn('[Twinr IAP] twinr_iap_purchase failed:', err)
-    return false
-  }
-}
-
-function openTwinrPurchaseUrl(productId: string): void {
+function openTwinrPurchaseUrl(productId: string): boolean {
   const url = 'inapppurchase://twinr.dev?product_id=' + productId
   try {
     window.location.href = url
+    return true
   } catch (err) {
     console.warn('[Twinr IAP] Could not open native purchase URL:', err)
     try {
       window.location.assign(url)
+      return true
     } catch (assignErr) {
       console.warn('[Twinr IAP] location.assign fallback failed:', assignErr)
+      return false
     }
   }
+}
+
+function invokeDocumentedPurchase(productId: string): TwinrPurchaseStartResult {
+  const purchaseFn = getLexicalTwinrIapPurchase() ?? getWindowTwinrIapPurchase()
+  if (purchaseFn) {
+    try {
+      const result = purchaseFn(productId)
+      if (isThenable(result)) {
+        void Promise.resolve(result).catch((err) => {
+          console.warn('[Twinr IAP] twinr_iap_purchase rejected, falling back to URL:', err)
+          openTwinrPurchaseUrl(productId)
+        })
+      }
+      return { ok: true, method: 'twinr_iap_purchase' }
+    } catch (err) {
+      console.warn('[Twinr IAP] twinr_iap_purchase failed:', err)
+    }
+  }
+
+  if (openTwinrPurchaseUrl(productId)) {
+    return { ok: true, method: 'inapppurchase_url' }
+  }
+  return { ok: false, error: 'Unable to start the native store purchase' }
 }
 
 /** Tells Twinr who is signed in, so the purchase webhook can attribute the purchase. */
@@ -144,7 +163,14 @@ export async function identifyTwinrUser(user?: { id?: string; email?: string | n
   const identify = getWindowTwinrIdentify() ?? getLexicalTwinrIdentify()
   if (!identify) return
   try {
-    await Promise.resolve(identify(payload))
+    const result = identify(payload)
+    if (!isThenable(result)) return
+    await Promise.race([
+      Promise.resolve(result),
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, TWINR_PURCHASE_START_TIMEOUT_MS)
+      }),
+    ])
   } catch (err) {
     console.warn('[Twinr IAP] twinr_identify failed:', err)
   }
@@ -152,26 +178,16 @@ export async function identifyTwinrUser(user?: { id?: string; email?: string | n
 
 /**
  * Starts the native store purchase flow for a plan.
- * Tries the Flutter JS bridge first (build 26), then Twinr's JS helpers,
- * then the `inapppurchase://` URL scheme. Never throws to the caller.
+ * Uses Twinr's documented JS function first, then the `inapppurchase://` URL.
+ * Identify is fire-and-forget so the purchase still starts inside the tap.
  */
-export async function startTwinrPurchase(
+export function startTwinrPurchase(
   plan: PaidPlan,
   user?: { id?: string; email?: string | null },
-): Promise<void> {
+): TwinrPurchaseStartResult {
   const productId = TWINR_PRODUCT_IDS[plan]
-
-  try {
-    await identifyTwinrUser(user)
-  } catch (err) {
-    console.warn('[Twinr IAP] identify before purchase failed:', err)
-  }
-
-  if (await invokeNativeHandler(productId)) return
-  if (await invokePurchaseFn(getLexicalTwinrIapPurchase(), productId)) return
-  if (await invokePurchaseFn(getWindowTwinrIapPurchase(), productId)) return
-
-  openTwinrPurchaseUrl(productId)
+  void identifyTwinrUser(user)
+  return invokeDocumentedPurchase(productId)
 }
 
 // ── Return from a Twinr purchase ────────────────────────────────────────────

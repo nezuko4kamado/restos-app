@@ -12,9 +12,11 @@ import { PLAN_LIMITS } from '@/lib/subscriptionService'
 import {
   APP_STORE_URL,
   GOOGLE_PLAY_URL,
+  identifyTwinrUser,
   isTwinrApp,
   startTwinrPurchase,
   SUBSCRIPTION_REFRESH_EVENT,
+  TWINR_PURCHASE_START_TIMEOUT_MS,
   type PaidPlan,
 } from '@/lib/twinrIap'
 import {
@@ -609,25 +611,52 @@ export function SubscriptionManager() {
       return
     }
 
+    const plan = planType.toLowerCase()
+    if (plan !== 'basic' && plan !== 'pro' && plan !== 'premium') {
+      return
+    }
+
     setLoading(true)
+    let timedOut = false
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true
+      setLoading(false)
+      toast({
+        title: t('subscriptions.errorPurchaseStart'),
+        description: t('subscriptions.errorCheckout'),
+        variant: 'destructive',
+      })
+    }, TWINR_PURCHASE_START_TIMEOUT_MS)
+
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      const plan = planType.toLowerCase()
-      if (plan === 'basic' || plan === 'pro' || plan === 'premium') {
-        await startTwinrPurchase(
-          plan as PaidPlan,
-          user ? { id: user.id, email: user.email } : undefined,
-        )
+      // Start the store sheet immediately, still inside the tap handler.
+      // Auth/identify must not delay Google Play / App Store billing.
+      const result = startTwinrPurchase(plan as PaidPlan)
+      if (!result.ok) {
+        toast({
+          title: t('subscriptions.errorPurchaseStart'),
+          description: result.error || t('subscriptions.errorCheckout'),
+          variant: 'destructive',
+        })
       }
+
+      void supabase.auth.getUser()
+        .then(({ data: { user } }) => {
+          if (user) return identifyTwinrUser({ id: user.id, email: user.email })
+        })
+        .catch((err) => {
+          console.warn('[SubscriptionManager] identify after purchase start failed:', err)
+        })
     } catch (error: unknown) {
       console.error('Error starting subscription:', error)
       toast({
-        title: t('subscriptions.errorCheckout'),
+        title: t('subscriptions.errorPurchaseStart'),
         description: error instanceof Error ? error.message : String(error),
         variant: 'destructive'
       })
     } finally {
-      setLoading(false)
+      window.clearTimeout(timeoutId)
+      if (!timedOut) setLoading(false)
     }
   }
 

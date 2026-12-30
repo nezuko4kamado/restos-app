@@ -480,6 +480,7 @@
     "errorLoading": "Errore nel caricamento dell'abbonamento",
     "loginRequired": "Devi effettuare il login per abbonarti",
     "errorCheckout": "Errore durante la creazione della sessione di pagamento",
+    "errorPurchaseStart": "Impossibile avviare l'acquisto nello store. Riprova.",
     "errorPortal": "Errore nell'apertura del portale clienti",
     "comingSoon": "Prossimamente",
     "comingSoonDesc": "Questa funzionalità sarà disponibile presto",

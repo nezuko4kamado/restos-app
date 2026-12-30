@@ -478,6 +478,7 @@
     "errorLoading": "Unable to load subscription data",
     "loginRequired": "Please log in to manage your subscription",
     "errorCheckout": "Unable to process payment. Please try again",
+    "errorPurchaseStart": "Unable to start the store purchase. Please try again.",
     "errorPortal": "Unable to access billing portal",
     "comingSoon": "Coming Soon",
     "comingSoonDesc": "This feature will be available soon",

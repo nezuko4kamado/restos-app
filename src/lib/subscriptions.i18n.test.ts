@@ -21,6 +21,7 @@ const REQUIRED_KEYS = [
   'subscribeInAppDesc',
   'openAppStore',
   'openGooglePlay',
+  'errorPurchaseStart',
 ] as const
 
 describe('subscription store-billing copy', () => {

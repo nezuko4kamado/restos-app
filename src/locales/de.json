@@ -380,6 +380,7 @@
     "errorLoading": "Fehler beim Laden des Abonnements",
     "loginRequired": "Sie müssen angemeldet sein, um sich zu abonnieren",
     "errorCheckout": "Fehler beim Erstellen der Checkout-Sitzung",
+    "errorPurchaseStart": "Der Store-Kauf konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
     "errorPortal": "Fehler beim Öffnen des Kundenportals",
     "comingSoon": "Demnächst",
     "comingSoonDesc": "Diese Funktion wird bald verfügbar sein",

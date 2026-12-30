@@ -380,6 +380,7 @@
     "errorLoading": "Error al cargar la suscripción",
     "loginRequired": "Debes iniciar sesión para suscribirte",
     "errorCheckout": "Error al crear la sesión de pago",
+    "errorPurchaseStart": "No se pudo iniciar la compra en la tienda. Inténtalo de nuevo.",
     "errorPortal": "Error al abrir el portal de clientes",
     "comingSoon": "Próximamente",
     "comingSoonDesc": "Esta función estará disponible pronto",

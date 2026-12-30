@@ -380,6 +380,7 @@
     "errorLoading": "Erreur lors du chargement de l'abonnement",
     "loginRequired": "Vous devez être connecté pour vous abonner",
     "errorCheckout": "Erreur lors de la création de la session de paiement",
+    "errorPurchaseStart": "Impossible de démarrer l'achat dans la boutique. Veuillez réessayer.",
     "errorPortal": "Erreur lors de l'ouverture du portail client",
     "comingSoon": "Bientôt disponible",
     "comingSoonDesc": "Cette fonctionnalité sera bientôt disponible",

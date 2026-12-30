@@ -21,12 +21,16 @@ import {
   buildPriceComparisons,
   buildSupplierRecommendations,
   buildSupplierComparison,
-  calculateSavingsFromRecommendations,
+  buildComparisonCardSummary,
   priceDifferencePercent,
   type PriceComparisonResult,
   type SupplierRecommendation,
   type SupplierComparisonSummary,
+  type SavedProductPair,
 } from '@/lib/priceComparison';
+import { getProductComparisons } from '@/lib/storage';
+import { useAuth } from '@/contexts/AuthContext';
+import { readDemoComparisons } from '@/lib/demoData';
 import { formatPrice, getCurrencySymbol } from '@/lib/currency';
 import { getSettings } from '@/lib/storage';
 import { toast } from 'sonner';
@@ -44,11 +48,13 @@ export function PriceComparisonDashboard({
   suppliers = [],
 }: PriceComparisonDashboardProps) {
   const { t } = useLanguage();
+  const { isDemoMode } = useAuth();
   const [currency, setCurrency] = useState('EUR');
   const [comparisons, setComparisons] = useState<PriceComparisonResult[]>([]);
   const [recommendations, setRecommendations] = useState<SupplierRecommendation[]>([]);
   const [supplierComparison, setSupplierComparison] = useState<SupplierComparisonSummary[]>([]);
   const [potentialSavings, setPotentialSavings] = useState({ total_savings: 0, savings_by_switching: 0, number_of_products: 0 });
+  const [comparedProductCount, setComparedProductCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -72,7 +78,12 @@ export function PriceComparisonDashboard({
     loadCurrency();
   }, []);
 
-  const applyCatalog = (catalogProducts: Product[], catalogSuppliers: Supplier[], difference: number) => {
+  const applyCatalog = (
+    catalogProducts: Product[],
+    catalogSuppliers: Supplier[],
+    difference: number,
+    pairs: SavedProductPair[]
+  ) => {
     const priceComparisons = buildPriceComparisons(
       catalogProducts,
       catalogSuppliers,
@@ -85,16 +96,30 @@ export function PriceComparisonDashboard({
       10,
       20
     );
-    const savingsRecommendations = buildSupplierRecommendations(
-      buildPriceComparisons(catalogProducts, catalogSuppliers, 5, 100, unknownSupplier),
-      5,
-      100
+    const cardSummary = buildComparisonCardSummary(
+      catalogProducts,
+      catalogSuppliers,
+      pairs,
+      difference,
+      unknownSupplier
     );
 
     setComparisons(priceComparisons);
     setRecommendations(supplierRecommendations);
     setSupplierComparison(buildSupplierComparison(catalogProducts, catalogSuppliers, unknownSupplier));
-    setPotentialSavings(calculateSavingsFromRecommendations(savingsRecommendations));
+    setComparedProductCount(cardSummary.compared_products);
+    setPotentialSavings({
+      total_savings: cardSummary.total_savings,
+      savings_by_switching: cardSummary.total_savings,
+      number_of_products: cardSummary.number_of_products,
+    });
+  };
+
+  const loadSavedPairs = async (): Promise<SavedProductPair[]> => {
+    if (isDemoMode) {
+      return readDemoComparisons();
+    }
+    return getProductComparisons();
   };
 
   const loadData = async (isRefresh = false) => {
@@ -106,9 +131,10 @@ export function PriceComparisonDashboard({
       }
 
       const difference = parseInt(minDifference, 10) || 5;
+      const pairs = await loadSavedPairs();
 
       if (hasCatalog) {
-        applyCatalog(products, suppliers, difference);
+        applyCatalog(products, suppliers, difference, pairs);
         return;
       }
 
@@ -116,18 +142,31 @@ export function PriceComparisonDashboard({
         priceComparisons,
         supplierRecommendations,
         supplierStats,
-        savings,
+        catalog,
       ] = await Promise.all([
         PriceComparisonService.getProductsWithPriceDifferences(difference, 50),
         PriceComparisonService.getRecommendedSwitches(10, 20),
         PriceComparisonService.getSupplierComparison(),
-        PriceComparisonService.calculatePotentialSavings(),
+        PriceComparisonService.loadVisibleCatalog(),
       ]);
+
+      const cardSummary = buildComparisonCardSummary(
+        catalog.products,
+        catalog.suppliers,
+        pairs,
+        difference,
+        unknownSupplier
+      );
 
       setComparisons(priceComparisons);
       setRecommendations(supplierRecommendations);
       setSupplierComparison(supplierStats);
-      setPotentialSavings(savings);
+      setComparedProductCount(cardSummary.compared_products);
+      setPotentialSavings({
+        total_savings: cardSummary.total_savings,
+        savings_by_switching: cardSummary.total_savings,
+        number_of_products: cardSummary.number_of_products,
+      });
     } catch (error) {
       console.error('Error loading price comparison data:', error);
       toast.error(t('priceComparison.errorLoadingData'));
@@ -141,7 +180,17 @@ export function PriceComparisonDashboard({
     loadData();
     // Reload when catalog or minimum difference changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [minDifference, products, suppliers, unknownSupplier]);
+  }, [minDifference, products, suppliers, unknownSupplier, isDemoMode]);
+
+  useEffect(() => {
+    const refreshCards = () => {
+      loadData(true);
+    };
+    window.addEventListener('productComparisonsChanged', refreshCards);
+    return () => window.removeEventListener('productComparisonsChanged', refreshCards);
+    // Reload summary cards when a comparison is saved or deleted
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minDifference, products, suppliers, unknownSupplier, isDemoMode]);
 
   const filteredComparisons = comparisons.filter((comp) => {
     const matchesSearch = comp.product_name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -216,7 +265,7 @@ export function PriceComparisonDashboard({
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm text-slate-600 mb-1">{t('priceComparison.comparedProducts')}</p>
-                <p className="text-2xl sm:text-3xl font-bold text-blue-600">{comparisons.length}</p>
+                <p className="text-2xl sm:text-3xl font-bold text-blue-600">{comparedProductCount}</p>
                 <p className="text-xs text-slate-500 mt-1">
                   {t('priceComparison.withDifferences', { percent: minDifference })}
                 </p>
@@ -259,7 +308,12 @@ export function PriceComparisonDashboard({
         </TabsList>
 
         <TabsContent value="saved" className="space-y-4 min-w-0">
-          <SavedComparisonsSection products={products} suppliers={suppliers} currency={currency} />
+          <SavedComparisonsSection
+            products={products}
+            suppliers={suppliers}
+            currency={currency}
+            onComparisonsChanged={() => loadData(true)}
+          />
         </TabsContent>
 
         <TabsContent value="comparison" className="space-y-4 min-w-0">

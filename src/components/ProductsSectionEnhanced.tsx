@@ -34,6 +34,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { buildManualProductEditUpdates, getPriceChangeThreshold, getProductPriceChange, getProductPriceHistory, pricesEqual } from '@/lib/productPriceChange';
 import { productMatchesSearch } from '@/lib/invoiceProductMatching';
 import { generateUUID } from '@/lib/uuid';
+import { DEMO_USER_ID, readDemoComparisons, writeDemoComparisons } from '@/lib/demoData';
 
 interface ProductsSectionEnhancedProps {
   products: Product[];
@@ -127,6 +128,9 @@ const ProductCard = memo(function ProductCard({
               ) : (
                 <span className="font-bold text-blue-600 text-base sm:text-lg">{formatPrice(discountedPrice, currency)}</span>
               )}
+              {product.unit && (
+                <span className="text-xs sm:text-sm text-slate-500">/ {product.unit}</span>
+              )}
               <PriceChangeIndicator product={product} thresholdPercent={thresholdPercent} currency={currency} />
             </div>
             <div className="flex items-center gap-1 text-[10px] sm:text-xs text-slate-500">
@@ -195,7 +199,7 @@ export default function ProductsSectionEnhanced({
   const [newProduct, setNewProduct] = useState<Partial<Product>>({
     name: '',
     price: 0,
-    unit: 'kg',
+    unit: 'pz',
     notes: '',
   });
   const [productPendingDelete, setProductPendingDelete] = useState<Product | null>(null);
@@ -293,7 +297,7 @@ export default function ProductsSectionEnhanced({
         discount_amount: 0,
         discount_percent: 0,
         category: newProduct.category || '',
-        unit: newProduct.unit || 'kg',
+        unit: newProduct.unit || 'pz',
         supplier_id: newProduct.supplier_id,
         vatRate: productVATRate,
         vat_rate: productVATRate,
@@ -311,7 +315,7 @@ export default function ProductsSectionEnhanced({
       if (isDemoMode) {
         const localProduct = { ...productData, id: generateUUID() } as Product;
         setProducts([...products, localProduct]);
-        setNewProduct({ name: '', price: 0, unit: 'kg', notes: '' });
+        setNewProduct({ name: '', price: 0, unit: 'pz', notes: '' });
         setIsAdding(false);
         toast.success(t('productAdded') || 'Product added successfully', { duration: 3000 });
         return;
@@ -336,7 +340,7 @@ export default function ProductsSectionEnhanced({
       }
       
       setProducts([...products, savedProduct]);
-      setNewProduct({ name: '', price: 0, unit: 'kg', notes: '' });
+      setNewProduct({ name: '', price: 0, unit: 'pz', notes: '' });
       setIsAdding(false);
       
       toast.success(t('productAdded') || 'Product added successfully', { duration: 3000 });
@@ -491,6 +495,19 @@ export default function ProductsSectionEnhanced({
           toast.error(t('comparisonSaveError') || 'Error saving the comparison');
           return;
         }
+      } else {
+        const next = [
+          {
+            id: generateUUID(),
+            user_id: DEMO_USER_ID,
+            product_id_1: selectedProductA.id,
+            product_id_2: productB.id,
+            created_at: new Date().toISOString(),
+          },
+          ...readDemoComparisons(),
+        ];
+        writeDemoComparisons(next);
+        window.dispatchEvent(new Event('productComparisonsChanged'));
       }
 
       setCompareDialogOpen(false);

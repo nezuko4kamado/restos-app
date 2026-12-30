@@ -287,7 +287,50 @@ export const demoProducts: Product[] = [
     updated_at: now,
     user_id: DEMO_USER_ID,
   },
+  {
+    id: 'demo-prod-015',
+    name: 'CERVEZA MORETTI LAGER 33cl x 24',
+    category: 'Bevande',
+    supplier_id: 'demo-sup-001',
+    price: 0.70,
+    unit: 'pz',
+    vat_rate: 22,
+    created_at: oneMonthAgo,
+    updated_at: now,
+    user_id: DEMO_USER_ID,
+  },
+  {
+    id: 'demo-prod-016',
+    name: 'BIRRA MORETTI BAFFONE 33 CL*24 (UN)',
+    category: 'Bevande',
+    supplier_id: 'demo-sup-003',
+    price: 0.83,
+    unit: 'pz',
+    vat_rate: 22,
+    created_at: oneMonthAgo,
+    updated_at: now,
+    user_id: DEMO_USER_ID,
+  },
 ];
+
+export const DEMO_COMPARISONS_KEY = 'restos_demo_comparisons';
+
+export function readDemoComparisons(): ProductComparison[] {
+  try {
+    const stored = localStorage.getItem(DEMO_COMPARISONS_KEY);
+    if (stored) {
+      return JSON.parse(stored) as ProductComparison[];
+    }
+  } catch (error) {
+    console.error('Error reading demo comparisons:', error);
+  }
+  localStorage.setItem(DEMO_COMPARISONS_KEY, JSON.stringify(demoProductComparisons));
+  return demoProductComparisons;
+}
+
+export function writeDemoComparisons(comparisons: ProductComparison[]) {
+  localStorage.setItem(DEMO_COMPARISONS_KEY, JSON.stringify(comparisons));
+}
 
 export const demoProductComparisons: ProductComparison[] = [
   {
@@ -309,6 +352,13 @@ export const demoProductComparisons: ProductComparison[] = [
     user_id: DEMO_USER_ID,
     product_id_1: 'demo-prod-002',
     product_id_2: 'demo-prod-011',
+    created_at: now,
+  },
+  {
+    id: 'demo-cmp-004',
+    user_id: DEMO_USER_ID,
+    product_id_1: 'demo-prod-015',
+    product_id_2: 'demo-prod-016',
     created_at: now,
   },
 ];

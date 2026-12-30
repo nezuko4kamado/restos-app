@@ -716,6 +716,9 @@ export const saveProductComparison = async (
 
     console.log('✅ [COMPARISON] Comparison saved successfully:', data);
     toast.success(t('savedComparison.created'));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('productComparisonsChanged'));
+    }
     return data;
 
   } catch (error) {
@@ -800,6 +803,9 @@ export const deleteProductComparison = async (comparisonId: string): Promise<boo
 
     console.log('✅ [COMPARISON] Comparison deleted successfully');
     toast.success(t('savedComparison.deleted'));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('productComparisonsChanged'));
+    }
     return true;
 
   } catch (error) {
@@ -863,7 +869,7 @@ export const batchAddProducts = async (products: Omit<Product, 'id'>[]): Promise
         name: product.name,
         price: product.price,
         category: category,
-        unit: product.unit || 'kg',
+        unit: product.unit || 'pz',
         supplier_id: product.supplier_id,
         vat_rate: product.vat_rate || extProduct.vatRate,
         code_description: product.code_description || '',
@@ -1148,7 +1154,7 @@ export const addProduct = async (product: Omit<Product, 'id'>): Promise<Product 
       discounted_price: extProduct.discounted_price,
       discount_percent: extProduct.discount_percent,
       discount_amount: extProduct.discount_amount || 0,
-      unit: product.unit || 'kg',
+      unit: product.unit || 'pz',
       supplier_id: product.supplier_id,
       vat_rate: product.vat_rate || extProduct.vatRate,
       price_difference: 0, // New product has no price change
@@ -1425,7 +1431,7 @@ export const saveProducts = async (products: Product[]): Promise<boolean> => {
         name: product.name,
         price: product.price,
         category: product.category || '',
-        unit: product.unit || 'kg',
+        unit: product.unit || 'pz',
         supplier_id: product.supplier_id,
         vat_rate: product.vat_rate || extProduct.vatRate,
         code_description: product.code_description || '',

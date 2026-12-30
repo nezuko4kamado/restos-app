@@ -22,6 +22,7 @@ import { buildOwnBusinessIdentity } from '@/lib/ownBusinessIdentity';
 import { resolveOcrSupplier, wouldCreateOwnBusinessSupplier } from '@/lib/ocrSupplierResolution';
 import PriceChangeIndicator from '@/components/PriceChangeIndicator';
 import { formatPrice } from '@/lib/currency';
+import { normalizeProductUnit } from '@/lib/productUnit';
 
 interface ExtractedProduct {
   name: string;
@@ -31,6 +32,7 @@ interface ExtractedProduct {
   discountPercent?: number;
   vatRate?: number;
   vat_rate?: number;
+  unit?: string;
 }
 
 interface ProductsSectionProps {
@@ -60,7 +62,7 @@ export default function ProductsSection({
   const [newProduct, setNewProduct] = useState<Partial<Product>>({
     name: '',
     price: 0,
-    unit: 'kg',
+    unit: 'pz',
     notes: '',
   });
   
@@ -130,7 +132,7 @@ export default function ProductsSection({
 
       const savedProduct = await addProduct(productData);
       setProducts([...products, savedProduct]);
-      setNewProduct({ name: '', price: 0, unit: 'kg', notes: '' });
+      setNewProduct({ name: '', price: 0, unit: 'pz', notes: '' });
       setIsAdding(false);
       toast.success(t('productAdded') || 'Product added successfully!');
     } catch (error) {
@@ -342,7 +344,7 @@ export default function ProductsSection({
               unit_price: extracted.originalPrice,
               discounted_price: extracted.price,
               discount_percent: extracted.discountPercent,
-              unit: 'kg',
+              unit: normalizeProductUnit(extracted.unit),
               supplier_id: supplierId,
               vat_rate: productVATRate,
               vatRate: productVATRate,
@@ -662,13 +664,14 @@ export default function ProductsSection({
                   <div>
                     <Label>{t('unit') || 'Unit'}</Label>
                     <Select
-                      value={newProduct.unit || 'kg'}
+                      value={newProduct.unit || 'pz'}
                       onValueChange={(value) => setNewProduct({ ...newProduct, unit: value })}
                     >
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="pz">pz</SelectItem>
                         <SelectItem value="kg">kg</SelectItem>
                         <SelectItem value="g">g</SelectItem>
                         <SelectItem value="l">l</SelectItem>
@@ -727,7 +730,7 @@ export default function ProductsSection({
                     variant="outline"
                     onClick={() => {
                       setIsAdding(false);
-                      setNewProduct({ name: '', price: 0, unit: 'kg', notes: '' });
+                      setNewProduct({ name: '', price: 0, unit: 'pz', notes: '' });
                     }}
                     className="flex-1"
                   >
@@ -790,13 +793,14 @@ export default function ProductsSection({
                           <div>
                             <Label>{t('unit') || 'Unit'}</Label>
                             <Select
-                              value={editingProduct.unit || 'kg'}
+                              value={editingProduct.unit || 'pz'}
                               onValueChange={(value) => setEditingProduct({ ...editingProduct, unit: value })}
                             >
                               <SelectTrigger>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
+                                <SelectItem value="pz">pz</SelectItem>
                                 <SelectItem value="kg">kg</SelectItem>
                                 <SelectItem value="g">g</SelectItem>
                                 <SelectItem value="l">l</SelectItem>

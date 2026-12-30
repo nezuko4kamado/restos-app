@@ -816,7 +816,21 @@
     "subscribeInAppTitle": "Prenumeruokite RESTOS programėlėje",
     "subscribeInAppDesc": "Mokami planai perkami RESTOS mobiliojoje programėlėje per App Store arba Google Play.",
     "openAppStore": "Atidaryti App Store",
-    "openGooglePlay": "Atidaryti Google Play"
+    "openGooglePlay": "Atidaryti Google Play",
+    "planChangeAndroidTitle": "Keiskite planą per Google Play",
+    "planChangeAndroidDesc": "Norėdami pakeisti planą, atšaukite dabartinį planą Google Play. Prieiga išlieka iki apmokėto laikotarpio pabaigos. Tada čia pasirinkite naują planą.",
+    "openGooglePlaySubscriptions": "Atidaryti Google Play prenumeratas",
+    "planChangeIosWebTitle": "Keiskite planą App Store",
+    "planChangeIosWebDesc": "Šią prenumeratą tvarko Apple. Norėdami pakeisti planą, atidarykite RESTOS iOS programėlę. Plano sumažinimas įsigalioja kitą atnaujinimą. Plano padidinimas įsigalioja iškart.",
+    "planChangeIosUpgradeTitle": "Padidinti planą per Apple",
+    "planChangeIosUpgradeDesc": "Apple šį padidinimą pritaikys iškart. Patvirtinkite, kad atsidarytų App Store pirkimas.",
+    "planChangeIosDowngradeTitle": "Sumažinimas kitą atnaujinimą",
+    "planChangeIosDowngradeDesc": "Apple plano sumažinimą pritaiko kitą atnaujinimą. Iki tol išlieka dabartinis planas. Patvirtinkite, kad tęstumėte App Store.",
+    "planChangeIosContinue": "Tęsti su Apple",
+    "planChangeOverLimitDesc": "Esami produktai ir sąskaitos išlieka išsaugoti. Negalėsite pridėti daugiau, kol nepasieksite naujo plano limitų.",
+    "lifetimeFullAccessTitle": "Jau turite visą prieigą",
+    "lifetimeFullAccessDesc": "Ši paskyra turi visam laikui suteiktą Premium. Parduotuvės pirkimas nereikalingas.",
+    "planChangeClose": "Uždaryti"
   },
   "settingsSection": {
     "errorSavingCountry": "Nepavyko išsaugoti šalies",

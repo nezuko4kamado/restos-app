@@ -4,6 +4,7 @@ import { getDefaultTemplates } from './messageTemplates';
 import { toast } from 'sonner';
 import { PriceHistoryService } from './priceHistoryService';
 import { getLimitsForPlan, PLAN_LIMITS } from './subscriptionService';
+import { shouldExtendPeriodOnExpiry } from './storePeriod';
 import { t } from './i18n';
 import { DEFAULT_PRICE_CHANGE_THRESHOLD, pricesEqual } from './productPriceChange';
 import { dedupeCatalogProducts } from './invoiceProductMatching';
@@ -79,7 +80,7 @@ const ensureSubscriptionRecord = async (userId: string): Promise<boolean> => {
     // Check if record exists using maybeSingle to avoid errors
     const { data, error } = await supabase
       .from('user_subscriptions')
-      .select('id, current_period_end')
+      .select('id, current_period_end, subscription_type, store_platform, purchase_token, original_transaction_id')
       .eq('user_id', userId)
       .maybeSingle();
 
@@ -89,8 +90,13 @@ const ensureSubscriptionRecord = async (userId: string): Promise<boolean> => {
     }
 
     if (data) {
-      // Record exists - check if period has expired and reset counters
+      // Free plans roll to the end of the month. Paid store periods stay as the
+      // store reported them; the server expiry job handles a missed renewal.
       if (data.current_period_end && new Date(data.current_period_end) < new Date()) {
+        if (!shouldExtendPeriodOnExpiry(data)) {
+          console.log('ℹ️ [SUBSCRIPTION] Paid/lifetime period elapsed; leaving current_period_end unchanged');
+          return true;
+        }
         console.log('🔄 [SUBSCRIPTION] Period expired, resetting monthly counters for user:', userId);
         const now = new Date();
         const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
@@ -192,30 +198,34 @@ export const getSubscriptionLimits = async () => {
       return null;
     }
 
-    // ✅ Check if period has expired and reset counters automatically
+    // Free plans roll to the end of the month. Paid store periods are not extended here.
     if (data.current_period_end && new Date(data.current_period_end) < new Date()) {
-      console.log('🔄 [SUBSCRIPTION] Period expired in getSubscriptionLimits, resetting counters...');
-      const now = new Date();
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-      
-      await supabase
-        .from('user_subscriptions')
-        .update({
-          scans_used: 0,
-          invoices_this_month: 0,
-          current_period_start: now.toISOString(),
-          current_period_end: endOfMonth.toISOString(),
-          updated_at: now.toISOString()
-        })
-        .eq('user_id', user.id);
-      
-      // Update local data to reflect the reset
-      data.scans_used = 0;
-      data.invoices_this_month = 0;
-      data.current_period_start = now.toISOString();
-      data.current_period_end = endOfMonth.toISOString();
-      
-      console.log('✅ [SUBSCRIPTION] Counters reset in getSubscriptionLimits');
+      if (!shouldExtendPeriodOnExpiry(data)) {
+        console.log('ℹ️ [SUBSCRIPTION] Paid/lifetime period elapsed in getSubscriptionLimits; leaving current_period_end unchanged');
+      } else {
+        console.log('🔄 [SUBSCRIPTION] Period expired in getSubscriptionLimits, resetting counters...');
+        const now = new Date();
+        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+        await supabase
+          .from('user_subscriptions')
+          .update({
+            scans_used: 0,
+            invoices_this_month: 0,
+            current_period_start: now.toISOString(),
+            current_period_end: endOfMonth.toISOString(),
+            updated_at: now.toISOString()
+          })
+          .eq('user_id', user.id);
+
+        // Update local data to reflect the reset
+        data.scans_used = 0;
+        data.invoices_this_month = 0;
+        data.current_period_start = now.toISOString();
+        data.current_period_end = endOfMonth.toISOString();
+
+        console.log('✅ [SUBSCRIPTION] Counters reset in getSubscriptionLimits');
+      }
     }
 
     const expectedLimits = getLimitsForPlan(data.subscription_type);

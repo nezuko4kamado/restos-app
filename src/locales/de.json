@@ -423,7 +423,21 @@
     "subscribeInAppTitle": "In der RESTOS-App abonnieren",
     "subscribeInAppDesc": "Kostenpflichtige Pläne werden in der RESTOS-Mobile-App über den App Store oder Google Play gekauft.",
     "openAppStore": "App Store öffnen",
-    "openGooglePlay": "Google Play öffnen"
+    "openGooglePlay": "Google Play öffnen",
+    "planChangeAndroidTitle": "Plan in Google Play wechseln",
+    "planChangeAndroidDesc": "Um den Plan zu wechseln, kündigen Sie den aktuellen Plan in Google Play. Der Zugang bleibt bis zum Ende des bezahlten Zeitraums bestehen. Wählen Sie danach hier den neuen Plan.",
+    "openGooglePlaySubscriptions": "Google-Play-Abos öffnen",
+    "planChangeIosWebTitle": "Plan im App Store wechseln",
+    "planChangeIosWebDesc": "Dieses Abo wird von Apple verwaltet. Öffnen Sie die RESTOS-iOS-App, um den Plan zu wechseln. Ein Downgrade gilt ab der nächsten Verlängerung. Ein Upgrade gilt sofort.",
+    "planChangeIosUpgradeTitle": "Upgrade mit Apple",
+    "planChangeIosUpgradeDesc": "Apple wendet dieses Upgrade sofort an. Bestätigen Sie, um das App-Store-Kaufformular zu öffnen.",
+    "planChangeIosDowngradeTitle": "Downgrade zur nächsten Verlängerung",
+    "planChangeIosDowngradeDesc": "Apple wendet ein Downgrade bei der nächsten Verlängerung an. Bis dahin behalten Sie den aktuellen Plan. Bestätigen Sie, um im App Store fortzufahren.",
+    "planChangeIosContinue": "Mit Apple fortfahren",
+    "planChangeOverLimitDesc": "Ihre vorhandenen Produkte und Rechnungen bleiben gespeichert. Sie können nichts weiter hinzufügen, bis Sie unter den Limits des neuen Plans liegen.",
+    "lifetimeFullAccessTitle": "Sie haben bereits vollen Zugriff",
+    "lifetimeFullAccessDesc": "Dieses Konto hat lebenslanges Premium. Ein Store-Kauf ist nicht nötig.",
+    "planChangeClose": "Schließen"
   },
   "settingsSection": {
     "errorSavingCountry": "Land kann nicht gespeichert werden",

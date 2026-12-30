@@ -521,7 +521,21 @@
     "subscribeInAppTitle": "Abbonati nell'app RESTOS",
     "subscribeInAppDesc": "I piani a pagamento si acquistano nell'app mobile RESTOS tramite App Store o Google Play.",
     "openAppStore": "Apri l'App Store",
-    "openGooglePlay": "Apri Google Play"
+    "openGooglePlay": "Apri Google Play",
+    "planChangeAndroidTitle": "Cambia piano da Google Play",
+    "planChangeAndroidDesc": "Per cambiare piano, disdici il piano attuale su Google Play. L'accesso continua fino alla fine del periodo già pagato. Poi scegli il nuovo piano qui.",
+    "openGooglePlaySubscriptions": "Apri gli abbonamenti Google Play",
+    "planChangeIosWebTitle": "Cambia piano dall'App Store",
+    "planChangeIosWebDesc": "Questo abbonamento è gestito da Apple. Apri l'app RESTOS per iOS per cambiare piano. Un downgrade vale dal rinnovo successivo. Un upgrade è immediato.",
+    "planChangeIosUpgradeTitle": "Upgrade con Apple",
+    "planChangeIosUpgradeDesc": "Apple applica questo upgrade subito. Conferma per aprire il foglio di acquisto dell'App Store.",
+    "planChangeIosDowngradeTitle": "Downgrade al prossimo rinnovo",
+    "planChangeIosDowngradeDesc": "Apple applica il downgrade al rinnovo successivo. Mantieni il piano attuale fino ad allora. Conferma per continuare sull'App Store.",
+    "planChangeIosContinue": "Continua con Apple",
+    "planChangeOverLimitDesc": "I prodotti e le fatture già salvati restano disponibili. Non potrai aggiungerne altri finché non rientri nei limiti del nuovo piano.",
+    "lifetimeFullAccessTitle": "Hai già l'accesso completo",
+    "lifetimeFullAccessDesc": "Questo account ha Premium a vita. Non serve un acquisto nello store.",
+    "planChangeClose": "Chiudi"
   },
   "invoicesSection": {
     "loadingInvoices": "Caricamento fatture...",

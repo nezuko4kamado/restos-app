@@ -10,6 +10,12 @@ import { getCurrencySymbol } from '@/lib/currency'
 import { useSettings } from '@/hooks/useSettings'
 import { PLAN_LIMITS } from '@/lib/subscriptionService'
 import {
+  decidePlanChange,
+  isIosClient,
+  type PlanChangeDecision,
+} from '@/lib/planChangeGuard'
+import { shouldExtendPeriodOnExpiry } from '@/lib/storePeriod'
+import {
   APP_STORE_URL,
   GOOGLE_PLAY_URL,
   identifyTwinrUser,
@@ -60,6 +66,10 @@ interface SubscriptionData {
   stripe_customer_id: string | null
   current_period_end: string | null
   cancel_at_period_end: boolean
+  store_platform?: string | null
+  store_product_id?: string | null
+  purchase_token?: string | null
+  original_transaction_id?: string | null
 }
 
 // Default free tier data used when no DB record exists
@@ -94,6 +104,8 @@ export function SubscriptionManager() {
   const { settings } = useSettings()
   const [loading, setLoading] = useState(false)
   const [storePromptOpen, setStorePromptOpen] = useState(false)
+  const [planChangeDialog, setPlanChangeDialog] = useState<PlanChangeDecision | null>(null)
+  const [pendingIosPlan, setPendingIosPlan] = useState<PaidPlan | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [currentSubscription, setCurrentSubscription] = useState<SubscriptionData | null>(null)
   const [daysUntilRenewal, setDaysUntilRenewal] = useState<number>(0)
@@ -479,8 +491,9 @@ export function SubscriptionManager() {
         const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
         const isFree = enriched.subscription_type === 'free'
         const isManualPaid = enriched.subscription_type !== 'free' && !enriched.stripe_customer_id
+        const canRewritePeriod = shouldExtendPeriodOnExpiry(enriched)
 
-        if ((isFree || isManualPaid) && diffDays > 31) {
+        if (canRewritePeriod && (isFree || isManualPaid) && diffDays > 31) {
           console.warn(`⚠️ [SUBSCRIPTION FIX] ${enriched.subscription_type} user (manual=${isManualPaid}) has current_period_end ${diffDays} days away — correcting to end of month`)
           const correctedEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59)
 
@@ -596,26 +609,7 @@ export function SubscriptionManager() {
     }
   }, [currentSubscription?.current_period_end])
 
-  const handleSubscribe = async (priceId: string, planType: string) => {
-    if (!priceId) {
-      toast({
-        title: t('subscriptions.currentPlan'),
-        description: t('subscriptions.alreadyOnFreePlan'),
-      })
-      return
-    }
-
-    // Regular browsers cannot start store billing; send the user to the mobile apps.
-    if (!isTwinrApp()) {
-      setStorePromptOpen(true)
-      return
-    }
-
-    const plan = planType.toLowerCase()
-    if (plan !== 'basic' && plan !== 'pro' && plan !== 'premium') {
-      return
-    }
-
+  const startPaidPurchase = async (plan: PaidPlan) => {
     setLoading(true)
     let timedOut = false
     const timeoutId = window.setTimeout(() => {
@@ -631,7 +625,7 @@ export function SubscriptionManager() {
     try {
       // Start the store sheet immediately, still inside the tap handler.
       // Auth/identify must not delay Google Play / App Store billing.
-      const result = startTwinrPurchase(plan as PaidPlan)
+      const result = startTwinrPurchase(plan)
       if (!result.ok) {
         toast({
           title: t('subscriptions.errorPurchaseStart'),
@@ -658,6 +652,50 @@ export function SubscriptionManager() {
       window.clearTimeout(timeoutId)
       if (!timedOut) setLoading(false)
     }
+  }
+
+  const handleSubscribe = async (priceId: string, planType: string) => {
+    if (!priceId) {
+      toast({
+        title: t('subscriptions.currentPlan'),
+        description: t('subscriptions.alreadyOnFreePlan'),
+      })
+      return
+    }
+
+    const plan = planType.toLowerCase()
+    if (plan !== 'basic' && plan !== 'pro' && plan !== 'premium') {
+      return
+    }
+
+    const decision = decidePlanChange(currentSubscription, plan, {
+      isTwinrApp: isTwinrApp(),
+      isIos: isIosClient(),
+    })
+
+    if (decision.action === 'noop') return
+    if (decision.action === 'lifetime_full_access' || decision.action === 'block_store_change') {
+      setPlanChangeDialog(decision)
+      return
+    }
+    if (decision.action === 'confirm_ios_change') {
+      setPendingIosPlan(plan)
+      setPlanChangeDialog(decision)
+      return
+    }
+    if (decision.action === 'web_store_prompt' || !isTwinrApp()) {
+      setStorePromptOpen(true)
+      return
+    }
+
+    await startPaidPurchase(plan)
+  }
+
+  const confirmIosPlanChange = async () => {
+    const plan = pendingIosPlan
+    setPlanChangeDialog(null)
+    setPendingIosPlan(null)
+    if (plan) await startPaidPurchase(plan)
   }
 
   const formatLimit = (limit: number) => {
@@ -1039,6 +1077,121 @@ export function SubscriptionManager() {
               </a>
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={planChangeDialog !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPlanChangeDialog(null)
+            setPendingIosPlan(null)
+          }
+        }}
+      >
+        <DialogContent className="max-w-md" data-testid="plan-change-dialog">
+          {planChangeDialog?.action === 'lifetime_full_access' && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{t('subscriptions.lifetimeFullAccessTitle')}</DialogTitle>
+                <DialogDescription>{t('subscriptions.lifetimeFullAccessDesc')}</DialogDescription>
+              </DialogHeader>
+              <Button className="w-full min-h-[44px]" onClick={() => setPlanChangeDialog(null)}>
+                {t('subscriptions.planChangeClose')}
+              </Button>
+            </>
+          )}
+
+          {planChangeDialog?.action === 'block_store_change' && (
+            <>
+              <DialogHeader>
+                <DialogTitle>
+                  {planChangeDialog.store === 'ios'
+                    ? t('subscriptions.planChangeIosWebTitle')
+                    : t('subscriptions.planChangeAndroidTitle')}
+                </DialogTitle>
+                <DialogDescription>
+                  {planChangeDialog.store === 'ios'
+                    ? t('subscriptions.planChangeIosWebDesc')
+                    : t('subscriptions.planChangeAndroidDesc')}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex flex-col gap-3 pt-2">
+                {planChangeDialog.store === 'android' && (
+                  <Button asChild className="w-full min-h-[44px]">
+                    <a
+                      href={planChangeDialog.playUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="google-play-subscriptions-link"
+                    >
+                      {t('subscriptions.openGooglePlaySubscriptions')}
+                    </a>
+                  </Button>
+                )}
+                {planChangeDialog.store === 'ios' && (
+                  <Button asChild className="w-full min-h-[44px]">
+                    <a
+                      href={APP_STORE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="app-store-manage-link"
+                    >
+                      {t('subscriptions.openAppStore')}
+                    </a>
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  className="w-full min-h-[44px]"
+                  onClick={() => setPlanChangeDialog(null)}
+                >
+                  {t('subscriptions.planChangeClose')}
+                </Button>
+              </div>
+            </>
+          )}
+
+          {planChangeDialog?.action === 'confirm_ios_change' && (
+            <>
+              <DialogHeader>
+                <DialogTitle>
+                  {planChangeDialog.direction === 'upgrade'
+                    ? t('subscriptions.planChangeIosUpgradeTitle')
+                    : t('subscriptions.planChangeIosDowngradeTitle')}
+                </DialogTitle>
+                <DialogDescription>
+                  {planChangeDialog.direction === 'upgrade'
+                    ? t('subscriptions.planChangeIosUpgradeDesc')
+                    : t('subscriptions.planChangeIosDowngradeDesc')}
+                </DialogDescription>
+              </DialogHeader>
+              {planChangeDialog.overLimit && (
+                <p className="text-sm text-muted-foreground" data-testid="plan-change-over-limit">
+                  {t('subscriptions.planChangeOverLimitDesc')}
+                </p>
+              )}
+              <div className="flex flex-col gap-3 pt-2">
+                <Button
+                  className="w-full min-h-[44px]"
+                  data-testid="ios-plan-change-continue"
+                  onClick={() => void confirmIosPlanChange()}
+                >
+                  {t('subscriptions.planChangeIosContinue')}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full min-h-[44px]"
+                  onClick={() => {
+                    setPlanChangeDialog(null)
+                    setPendingIosPlan(null)
+                  }}
+                >
+                  {t('subscriptions.planChangeClose')}
+                </Button>
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

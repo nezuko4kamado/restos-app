@@ -773,6 +773,7 @@
     "errorLoading": "Klaida įkeliant prenumeratą",
     "loginRequired": "Turite prisijungti, kad prenumeruotumėte",
     "errorCheckout": "Klaida kuriant mokėjimo sesiją",
+    "errorPurchaseStart": "Nepavyko pradėti pirkimo parduotuvėje. Bandykite dar kartą.",
     "errorPortal": "Klaida atidarant klientų portalą",
     "comingSoon": "Netrukus",
     "comingSoonDesc": "Ši funkcija bus prieinama netrukus",

@@ -29,6 +29,15 @@ function clearWindowTwinrBindings() {
   delete w.flutter_inappwebview
 }
 
+function mockLocation() {
+  const locationMock = { href: 'http://localhost:3000/', search: '', assign: vi.fn() }
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: locationMock,
+  })
+  return locationMock
+}
+
 describe('Twinr IAP helpers', () => {
   afterEach(() => {
     clearPendingIapReturn()
@@ -89,82 +98,107 @@ describe('Twinr IAP helpers', () => {
     expect(window.location.search).toBe('?keep=1')
   })
 
-  it('starts a native purchase with the mapped Twinr product ID', async () => {
+  it('starts a native purchase with the mapped Twinr product ID', () => {
     const purchase = vi.fn()
     const identify = vi.fn()
     ;(window as TwinrTestWindow).twinr_iap_purchase = purchase
     ;(window as TwinrTestWindow).twinr_identify = identify
 
-    await startTwinrPurchase('premium', { id: 'user-1', email: 'chef@restos.app' })
+    const result = startTwinrPurchase('premium', { id: 'user-1', email: 'chef@restos.app' })
 
+    expect(result).toEqual({ ok: true, method: 'twinr_iap_purchase' })
     expect(identify).toHaveBeenCalledWith({ user_id: 'user-1', email: 'chef@restos.app' })
     expect(purchase).toHaveBeenCalledWith('TWIAP458')
   })
 
-  it('invokes flutter_inappwebview.callHandler("iapPurchase", productId)', async () => {
+  it('prefers documented twinr_iap_purchase over the Flutter bridge', () => {
+    const purchase = vi.fn()
     const callHandler = vi.fn().mockResolvedValue(true)
-    const identify = vi.fn()
+    ;(window as TwinrTestWindow).twinr_iap_purchase = purchase
     ;(window as TwinrTestWindow).flutter_inappwebview = { callHandler }
-    ;(window as TwinrTestWindow).twinr_identify = identify
 
-    await startTwinrPurchase('basic', { id: 'user-1', email: 'chef@restos.app' })
+    const result = startTwinrPurchase('basic')
 
-    expect(identify).toHaveBeenCalledWith({ user_id: 'user-1', email: 'chef@restos.app' })
-    expect(callHandler).toHaveBeenCalledWith('iapPurchase', 'TWIAP233')
+    expect(result).toEqual({ ok: true, method: 'twinr_iap_purchase' })
+    expect(purchase).toHaveBeenCalledWith('TWIAP233')
+    expect(callHandler).not.toHaveBeenCalled()
   })
 
-  it('falls back to the inapppurchase:// URL when JS handlers are unavailable', async () => {
+  it('does not treat a silent Flutter iapPurchase handler as a started purchase', () => {
+    const callHandler = vi.fn().mockResolvedValue(null)
+    ;(window as TwinrTestWindow).flutter_inappwebview = { callHandler }
+    const locationMock = mockLocation()
+
+    const result = startTwinrPurchase('basic')
+
+    expect(callHandler).not.toHaveBeenCalled()
+    expect(result).toEqual({ ok: true, method: 'inapppurchase_url' })
+    expect(locationMock.href).toBe('inapppurchase://twinr.dev?product_id=TWIAP233')
+  })
+
+  it('falls back to the inapppurchase:// URL when JS handlers are unavailable', () => {
     Object.defineProperty(window.navigator, 'userAgent', {
       configurable: true,
       value: 'Mozilla/5.0 twnr_mobile_app_agent',
     })
+    const locationMock = mockLocation()
 
-    const locationMock = { href: 'http://localhost:3000/', assign: vi.fn() }
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: locationMock,
-    })
+    const result = startTwinrPurchase('premium')
 
-    await startTwinrPurchase('premium')
-
+    expect(result).toEqual({ ok: true, method: 'inapppurchase_url' })
     expect(locationMock.href).toBe('inapppurchase://twinr.dev?product_id=TWIAP458')
   })
 
-  it('falls back to inapppurchase:// when the Flutter handler throws', async () => {
-    const callHandler = vi.fn().mockRejectedValue(new Error('handler missing'))
-    ;(window as TwinrTestWindow).flutter_inappwebview = { callHandler }
-
-    const locationMock = { href: 'http://localhost:3000/', assign: vi.fn() }
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: locationMock,
+  it('falls back to inapppurchase:// when twinr_iap_purchase throws', () => {
+    const purchase = vi.fn(() => {
+      throw new Error('bridge missing')
     })
+    ;(window as TwinrTestWindow).twinr_iap_purchase = purchase
+    const locationMock = mockLocation()
 
-    await expect(startTwinrPurchase('basic')).resolves.toBeUndefined()
-    expect(callHandler).toHaveBeenCalledWith('iapPurchase', 'TWIAP233')
-    expect(locationMock.href).toBe('inapppurchase://twinr.dev?product_id=TWIAP233')
+    const result = startTwinrPurchase('pro')
+
+    expect(purchase).toHaveBeenCalledWith('TWIAP18')
+    expect(result).toEqual({ ok: true, method: 'inapppurchase_url' })
+    expect(locationMock.href).toBe('inapppurchase://twinr.dev?product_id=TWIAP18')
   })
 
-  it('never invokes Stripe Checkout from the Twinr purchase helper or plans UI', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    const callHandler = vi.fn().mockResolvedValue(true)
-    ;(window as TwinrTestWindow).flutter_inappwebview = { callHandler }
+  it('starts the purchase even if identify never resolves', () => {
+    const purchase = vi.fn()
+    const identify = vi.fn(() => new Promise(() => undefined))
+    ;(window as TwinrTestWindow).twinr_iap_purchase = purchase
+    ;(window as TwinrTestWindow).twinr_identify = identify
 
-    await startTwinrPurchase('basic', { id: 'user-1', email: 'chef@restos.app' })
+    const result = startTwinrPurchase('premium', { id: 'user-1', email: 'chef@restos.app' })
+
+    expect(identify).toHaveBeenCalled()
+    expect(purchase).toHaveBeenCalledWith('TWIAP458')
+    expect(result.ok).toBe(true)
+  })
+
+  it('never invokes Stripe Checkout from the Twinr purchase helper or plans UI', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const purchase = vi.fn()
+    ;(window as TwinrTestWindow).twinr_iap_purchase = purchase
+
+    startTwinrPurchase('basic', { id: 'user-1', email: 'chef@restos.app' })
 
     expect(fetchSpy).not.toHaveBeenCalled()
-    expect(callHandler).toHaveBeenCalledWith('iapPurchase', 'TWIAP233')
+    expect(purchase).toHaveBeenCalledWith('TWIAP233')
     const helperSource = readFileSync(resolve(__dirname, 'twinrIap.ts'), 'utf8')
     const plansSource = readFileSync(resolve(__dirname, '../components/SubscriptionManager.tsx'), 'utf8')
     expect(helperSource).not.toMatch(/create-checkout-session|stripe\.com|checkout\.stripe/)
+    expect(helperSource).not.toMatch(/callHandler\(['"]iapPurchase['"]/)
     expect(plansSource).not.toMatch(/create-checkout-session|create-portal-session/)
     expect(plansSource).toContain('APP_STORE_URL')
     expect(plansSource).toContain('GOOGLE_PLAY_URL')
+    expect(plansSource).toContain('errorPurchaseStart')
+    expect(plansSource).toContain('TWINR_PURCHASE_START_TIMEOUT_MS')
   })
 })
 
 describe('Twinr lexical twinr_iap_purchase binding', () => {
-  it('detects and invokes a top-level const that is not attached to window', async () => {
+  it('detects and invokes a top-level const that is not attached to window', () => {
     const purchase = vi.fn()
     ;(globalThis as { __twinrPurchaseSpy?: typeof purchase }).__twinrPurchaseSpy = purchase
     vm.runInThisContext(`
@@ -174,7 +208,8 @@ describe('Twinr lexical twinr_iap_purchase binding', () => {
     expect((window as TwinrTestWindow).twinr_iap_purchase).toBeUndefined()
     expect(isTwinrApp()).toBe(true)
 
-    await startTwinrPurchase('pro', { id: 'user-2', email: 'chef@restos.app' })
+    const result = startTwinrPurchase('pro', { id: 'user-2', email: 'chef@restos.app' })
+    expect(result).toEqual({ ok: true, method: 'twinr_iap_purchase' })
     expect(purchase).toHaveBeenCalledWith('TWIAP18')
   })
 })

@@ -423,7 +423,21 @@
     "subscribeInAppTitle": "Abonnez-vous dans l'application RESTOS",
     "subscribeInAppDesc": "Les formules payantes s'achètent dans l'application mobile RESTOS via l'App Store ou Google Play.",
     "openAppStore": "Ouvrir l'App Store",
-    "openGooglePlay": "Ouvrir Google Play"
+    "openGooglePlay": "Ouvrir Google Play",
+    "planChangeAndroidTitle": "Changer de formule dans Google Play",
+    "planChangeAndroidDesc": "Pour changer de formule, résiliez la formule actuelle dans Google Play. L'accès continue jusqu'à la fin de la période déjà payée. Choisissez ensuite la nouvelle formule ici.",
+    "openGooglePlaySubscriptions": "Ouvrir les abonnements Google Play",
+    "planChangeIosWebTitle": "Changer de formule dans l'App Store",
+    "planChangeIosWebDesc": "Cet abonnement est géré par Apple. Ouvrez l'application RESTOS iOS pour changer de formule. Une baisse s'applique au prochain renouvellement. Une hausse est immédiate.",
+    "planChangeIosUpgradeTitle": "Passer à une formule supérieure avec Apple",
+    "planChangeIosUpgradeDesc": "Apple appliquera cette hausse immédiatement. Confirmez pour ouvrir l'achat App Store.",
+    "planChangeIosDowngradeTitle": "Baisse au prochain renouvellement",
+    "planChangeIosDowngradeDesc": "Apple applique une baisse au prochain renouvellement. Vous conservez la formule actuelle jusque-là. Confirmez pour continuer dans l'App Store.",
+    "planChangeIosContinue": "Continuer avec Apple",
+    "planChangeOverLimitDesc": "Vos produits et factures existants restent enregistrés. Vous ne pourrez plus en ajouter tant que vous dépassez les limites de la nouvelle formule.",
+    "lifetimeFullAccessTitle": "Vous avez déjà un accès complet",
+    "lifetimeFullAccessDesc": "Ce compte a Premium à vie. Aucun achat en boutique n'est nécessaire.",
+    "planChangeClose": "Fermer"
   },
   "settingsSection": {
     "errorSavingCountry": "Impossible d'enregistrer le pays",

@@ -22,6 +22,14 @@ const REQUIRED_KEYS = [
   'openAppStore',
   'openGooglePlay',
   'errorPurchaseStart',
+  'planChangeAndroidTitle',
+  'planChangeAndroidDesc',
+  'openGooglePlaySubscriptions',
+  'planChangeIosUpgradeTitle',
+  'planChangeIosDowngradeTitle',
+  'planChangeIosContinue',
+  'lifetimeFullAccessTitle',
+  'planChangeClose',
 ] as const
 
 describe('subscription store-billing copy', () => {

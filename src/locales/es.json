@@ -423,7 +423,21 @@
     "subscribeInAppTitle": "Suscríbete en la app RESTOS",
     "subscribeInAppDesc": "Los planes de pago se compran en la app móvil RESTOS a través del App Store o Google Play.",
     "openAppStore": "Abrir el App Store",
-    "openGooglePlay": "Abrir Google Play"
+    "openGooglePlay": "Abrir Google Play",
+    "planChangeAndroidTitle": "Cambia de plan en Google Play",
+    "planChangeAndroidDesc": "Para cambiar de plan, cancela el plan actual en Google Play. El acceso continúa hasta el final del periodo ya pagado. Después elige el nuevo plan aquí.",
+    "openGooglePlaySubscriptions": "Abrir suscripciones de Google Play",
+    "planChangeIosWebTitle": "Cambia de plan en el App Store",
+    "planChangeIosWebDesc": "Esta suscripción la gestiona Apple. Abre la app RESTOS de iOS para cambiar de plan. Una bajada de plan se aplica en la siguiente renovación. Una subida es inmediata.",
+    "planChangeIosUpgradeTitle": "Subir de plan con Apple",
+    "planChangeIosUpgradeDesc": "Apple aplicará esta subida de inmediato. Confirma para abrir la compra del App Store.",
+    "planChangeIosDowngradeTitle": "Bajada de plan en la próxima renovación",
+    "planChangeIosDowngradeDesc": "Apple aplica la bajada de plan en la siguiente renovación. Conservas el plan actual hasta entonces. Confirma para continuar en el App Store.",
+    "planChangeIosContinue": "Continuar con Apple",
+    "planChangeOverLimitDesc": "Tus productos y facturas existentes se conservan. No podrás añadir más hasta estar por debajo de los límites del nuevo plan.",
+    "lifetimeFullAccessTitle": "Ya tienes acceso completo",
+    "lifetimeFullAccessDesc": "Esta cuenta tiene Premium de por vida. No hace falta comprar en la tienda.",
+    "planChangeClose": "Cerrar"
   },
   "settingsSection": {
     "errorSavingCountry": "No se puede guardar el país",

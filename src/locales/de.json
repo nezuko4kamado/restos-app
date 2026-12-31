@@ -44,6 +44,8 @@
   "completingGoogleSignIn": "Google-Anmeldung wird abgeschlossen...",
   "loading": "Laden...",
   "selectLanguage": "Sprache Auswählen",
+  "showPassword": "Passwort anzeigen",
+  "hidePassword": "Passwort verbergen",
   "emailConfirmationNotice": "Überprüfen Sie Ihre E-Mail zur Bestätigung.",
   "searchExisting": "Vorhandene Suchen",
   "createNew": "Neu Erstellen",

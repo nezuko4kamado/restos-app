@@ -33,21 +33,23 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-white">
       <header className="border-b bg-white/80 backdrop-blur sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-bold text-xl shrink-0">
+        <div className="max-w-6xl mx-auto px-2 sm:px-4 py-2 sm:py-4 flex items-center justify-between gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-2 font-bold text-lg sm:text-xl shrink-0">
             <span className="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">RESTOS</span>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-3 min-w-0">
             <Select value={language} onValueChange={(value) => setLanguage(value as Language)}>
               <SelectTrigger
                 aria-label={t('selectLanguage')}
-                className="h-9 w-[4.25rem] sm:w-[9.5rem] px-2 border-gray-200 bg-white"
+                className="h-8 sm:h-9 w-10 sm:w-[9.5rem] px-1.5 sm:px-2 border-gray-200 bg-white shrink-0 [&>svg]:hidden sm:[&>svg]:block"
               >
-                <span className="sm:hidden" aria-hidden="true">
-                  {languageOptions.find((option) => option.value === language)?.flag}
-                </span>
-                <span className="hidden sm:inline truncate">
-                  {languageOptions.find((option) => option.value === language)?.label}
+                <span className="truncate">
+                  <span className="sm:hidden text-base leading-none" aria-hidden="true">
+                    {languageOptions.find((option) => option.value === language)?.flag}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {languageOptions.find((option) => option.value === language)?.label}
+                  </span>
                 </span>
               </SelectTrigger>
               <SelectContent align="end">
@@ -58,12 +60,12 @@ export default function Landing() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="ghost" size="sm" className="px-2 sm:px-4" onClick={handleSignIn}>
+            <Button variant="ghost" size="sm" className="h-8 sm:h-9 px-1.5 sm:px-4 text-xs sm:text-sm" onClick={handleSignIn}>
               {t('landing.signIn')}
             </Button>
             <Button
               size="sm"
-              className="bg-gradient-to-r from-purple-600 to-pink-600 px-2 sm:px-4"
+              className="h-8 sm:h-9 bg-gradient-to-r from-purple-600 to-pink-600 px-1.5 sm:px-4 text-xs sm:text-sm"
               onClick={handleStartFree}
             >
               {t('landing.startFree')}

@@ -4,13 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Mail, Lock, User, AlertCircle, UserPlus } from 'lucide-react';
+import { Mail, User, AlertCircle, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { signUp, signIn, supabase } from '@/lib/supabase';
 import { PasswordStrengthIndicator } from '@/components/PasswordStrengthIndicator';
 import { validatePassword } from '@/utils/passwordValidation';
 import { useLanguage } from '@/lib/i18n';
 import { GoogleAuthButton, AuthMethodDivider } from '@/components/GoogleAuthButton';
+import { PasswordInput } from '@/components/PasswordInput';
 
 interface RegisterFormProps {
   onSuccess?: () => void;
@@ -291,18 +292,14 @@ export function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) 
           <Label htmlFor="register-password" className="text-gray-700 font-medium">
             {t('password') || 'Password'}
           </Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-            <Input
-              id="register-password"
-              type="password"
-              placeholder={t('passwordPlaceholder') || '••••••••'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-              disabled={loading}
-            />
-          </div>
+          <PasswordInput
+            id="register-password"
+            placeholder={t('passwordPlaceholder') || '••••••••'}
+            value={password}
+            onChange={setPassword}
+            disabled={loading}
+            autoComplete="new-password"
+          />
         </div>
 
         {/* Password Strength Indicator */}
@@ -313,18 +310,14 @@ export function RegisterForm({ onSuccess, onSwitchToLogin }: RegisterFormProps) 
           <Label htmlFor="confirm-password" className="text-gray-700 font-medium">
             {t('confirmPassword') || 'Confirm Password'}
           </Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-            <Input
-              id="confirm-password"
-              type="password"
-              placeholder={t('confirmPasswordPlaceholder') || '••••••••'}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="pl-10 border-gray-300 focus:border-purple-500 focus:ring-purple-500"
-              disabled={loading}
-            />
-          </div>
+          <PasswordInput
+            id="confirm-password"
+            placeholder={t('confirmPasswordPlaceholder') || '••••••••'}
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            disabled={loading}
+            autoComplete="new-password"
+          />
           {confirmPassword && password !== confirmPassword && (
             <p className="text-sm text-red-600 flex items-center gap-1">
               <AlertCircle className="h-4 w-4" />

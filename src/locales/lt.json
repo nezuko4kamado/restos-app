@@ -44,6 +44,8 @@
   "completingGoogleSignIn": "Užbaigiamas prisijungimas su Google...",
   "loading": "Kraunama",
   "selectLanguage": "Pasirinkti Kalbą",
+  "showPassword": "Rodyti slaptažodį",
+  "hidePassword": "Slėpti slaptažodį",
   "emailConfirmationNotice": "Patikrinkite savo el. paštą, kad patvirtintumėte.",
   "searchExisting": "Ieškoti Esamo",
   "createNew": "Sukurti Naują",

@@ -44,6 +44,8 @@
   "completingGoogleSignIn": "Completando el inicio de sesión con Google...",
   "loading": "Cargando...",
   "selectLanguage": "Seleccionar Idioma",
+  "showPassword": "Mostrar contraseña",
+  "hidePassword": "Ocultar contraseña",
   "emailConfirmationNotice": "Revisa tu email para confirmar.",
   "searchExisting": "Buscar Existente",
   "createNew": "Crear Nuevo",
